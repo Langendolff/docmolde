@@ -8,24 +8,24 @@
 %   the number of columns is fixed. In a cell: \p = new paragraph, \| = a bar,
 %   {shade} = shaded cell (e.g. a month marked in a schedule).
 % Classes:
-%   p1: centered, bold — e.g. "FEDERAL UNIVERSITY OF EXAMPLE"
-%   p2: document default — (empty lines only)
-%   p3: centered — e.g. "Sample City, 2026"
+%   center-bold: centered, bold — e.g. "FEDERAL UNIVERSITY OF EXAMPLE"
+%   empty: document default — (empty lines only)
+%   center: centered — e.g. "Sample City, 2026"
 %   Heading1: style heading 1 — e.g. "1 INTRODUCTION"
 %   body: justified, first-line indent 1.25 cm — e.g. "This report is a synthetic document"
-%   p4: 10 pt — e.g. "Table 1 – Schedule"
-%   p5: centered — (empty lines only)
-%   p6: document default — e.g. "Page"
+%   10pt: 10 pt — e.g. "Table 1 – Schedule"
+%   center-empty: centered — (empty lines only)
+%   normal: document default — e.g. "Page"
 %
 
-[p1] FEDERAL UNIVERSITY OF EXAMPLE
-[p1] TECHNICAL COLLEGE
-[p2 x3]
-[p1] A SAMPLE REPORT FOR DOCMOLDE
-[p2 x2]
-[p3] Sample City, 2026
-[p2] {#1 page break}
-[p1] CONTENTS
+[center-bold] FEDERAL UNIVERSITY OF EXAMPLE
+[center-bold] TECHNICAL COLLEGE
+[empty x3]
+[center-bold] A SAMPLE REPORT FOR DOCMOLDE
+[empty x2]
+[center] Sample City, 2026
+[empty] {#1 page break}
+[center-bold] CONTENTS
 [#1 table of contents]
 [#2 section break]
 [Heading1] {#2 bookmark}1 INTRODUCTION
@@ -36,12 +36,12 @@ Water is H~2~O and 10^3^ is a thousand; **bold** and *italic* words.
 The text was edited as plain text and applied back onto the original file.
 [Heading1] {#5 bookmark}3 RESULTS
 Table 1 shows the schedule.
-[p4] Table 1 – Schedule
+[10pt] Table 1 – Schedule
 [#3 table]
 | Task | Jan | Feb | Mar |
 | Write | {shade} |  |  |
 | Review |  | {shade} |  |
 | Publish |  |  | {shade} |
-[p4] Source: the author, 2026.
-[p5] {#6 picture}
-[p6] Page {#7 field}
+[10pt] Source: the author, 2026.
+[center-empty] {#6 picture}
+[normal] Page {#7 field}

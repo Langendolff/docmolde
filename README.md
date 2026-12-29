@@ -66,12 +66,12 @@ docmolde.apply("report.docx", text, "new.docx")
 ## The text format
 
 ```
-%   p1: centered, bold — e.g. "FEDERAL UNIVERSITY OF EXAMPLE"
+%   center-bold: centered, bold — e.g. "FEDERAL UNIVERSITY OF EXAMPLE"
 %   Heading1: style heading 1 — e.g. "1 INTRODUCTION"
 %   body: justified, first-line indent 1.25 cm — e.g. "This report is a synthetic"
 %
-[p1] FEDERAL UNIVERSITY OF EXAMPLE
-[p2 x3]
+[center-bold] FEDERAL UNIVERSITY OF EXAMPLE
+[empty x3]
 [Heading1] {#2 bookmark}1 INTRODUCTION
 It cites a source{#3 note} and links to {#4 link:"an example site"}.
 Water is H~2~O and 10^3^ is a thousand; **bold** and *italic* words.
@@ -80,7 +80,7 @@ Water is H~2~O and 10^3^ is a thousand; **bold** and *italic* words.
 | Write | {shade} |  |  |
 ```
 
-- **One line per paragraph.** `[p1]`, `[Heading1]`: the paragraph's **class**,
+- **One line per paragraph.** `[center-bold]`, `[Heading1]`: the paragraph's **class**,
   a group of paragraphs with the same formatting (style *and* direct
   formatting, since real-world templates are often formatted by hand). The
   most used class is the body and has no tag. The legend at the top describes
@@ -93,10 +93,11 @@ Water is H~2~O and 10^3^ is a thousand; **bold** and *italic* words.
   vertically merged cells). It can be moved or deleted.
 - `[#n table]` followed by `| cell | cell |` lines: an editable table. Rows
   can be edited, added (they copy the format of the row next to them) or
-  deleted; the number of columns is fixed. In a cell, `\p` starts a new
+  deleted, and columns can be added or removed by changing every row the
+  same way (merged title rows stretch to fit). In a cell, `\p` starts a new
   paragraph, `\|` is a literal bar, and `{shade}` (or `{fundo}`) shades the
   cell, for example to mark a month in a schedule.
-- `[p2 x3]`: three empty paragraphs. Lines starting with `%` are ignored.
+- `[empty x3]`: three empty paragraphs. Lines starting with `%` are ignored.
 - Escape `\ * ^ ~ { |` with a backslash; a body paragraph starting with `[`
   is written `\[`.
 
@@ -145,14 +146,12 @@ are planned (see the [changelog](CHANGELOG.md)).
 
 - Word only. PowerPoint, spreadsheets and OpenDocument are planned.
 - Tables with vertically merged cells, or a table inside a cell, are closed
-  blocks. Columns cannot be added or removed.
+  blocks.
 - Footnote, header and footer text is not exposed (only the `{#n note}`
   reference).
 - In an edited paragraph, formatting of a span other than bold, italic,
   superscript and subscript (a different colour or size for a few words)
   falls back to the class format.
-- Class names (`p1`, `p2`) follow the order of appearance and can change
-  between extractions; the formatting they stand for does not.
 - New headings are not in the table of contents until it is updated in Word
   (F9) or LibreOffice.
 

@@ -4,10 +4,20 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 
 ## [Unreleased]
 
+Added:
+- Class names describe the formatting (`center-bold`, `10pt`, `just-indent`;
+  in Portuguese `centro-negrito`, `justif-recuo`) and stay the same between
+  extractions. Names in the other language and the 0.1 names (`p1`, `p2`)
+  still work.
+- Add and remove table columns by editing every row the same way.
+- The legend describes space before and after a paragraph.
+
+Changed:
+- An unedited document comes back byte for byte identical, XML declaration
+  included.
+
 Planned:
-- Stable class names across extractions.
 - Keep run formatting (colour, size) of the unchanged parts of an edited paragraph.
-- Add and remove table columns.
 - Footnote, header and footer text.
 - Apply edits as tracked changes.
 - `docmolde ai`: edit a document from a request with Claude, retrying on errors.

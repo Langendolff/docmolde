@@ -37,4 +37,4 @@ jobs:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
       - run: uv run python examples/build_examples.py
-      - run: git diff --exit-code -- examples/*.txt
+      - run: git diff --exit-code -- examples/

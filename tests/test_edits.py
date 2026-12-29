@@ -63,8 +63,8 @@ def test_move_and_delete_objects(report, out):
     text = docmolde.extract(report, lang="en")
     text = edit(text, 'It cites a source{#3 note} and links to {#4 link:"an example site"}.',
                 'It links to {#4 link:"an example site"}.')
-    text = edit(text, "[p5] {#6 picture}\nThe picture above is a placeholder.",
-                "The picture below is a placeholder.\n[p5] {#6 picture}")
+    text = edit(text, "[center-empty] {#6 picture}\nThe picture above is a placeholder.",
+                "The picture below is a placeholder.\n[center-empty] {#6 picture}")
     check(report, text, out)
     xml = doc_xml(out)
     assert "footnoteReference" not in xml
@@ -75,7 +75,7 @@ def test_move_and_delete_objects(report, out):
 def test_move_and_delete_blocks(report, out):
     text = docmolde.extract(report, lang="en")
     text = edit(text, "[#1 table of contents]\n", "")
-    text = edit(text, "[p1] CONTENTS\n", "")
+    text = edit(text, "[center-bold] CONTENTS\n", "")
     stats = check(report, text, out)
     assert "Table of Contents" not in doc_xml(out)
     assert stats["blocks"] == 2  # section break + table
@@ -83,7 +83,7 @@ def test_move_and_delete_blocks(report, out):
 
 def test_repeated_empty_paragraphs(report, out):
     text = docmolde.extract(report, lang="en")
-    text = edit(text, "[p2 x3]", "[p2 x5]")
+    text = edit(text, "[empty x3]", "[empty x5]")
     stats = check(report, text, out)
     assert stats["paragraphs_rebuilt"] == 2
 
@@ -115,7 +115,7 @@ def test_marks_are_relative_to_a_bold_class(make, out):
     path = make(b.para(b.run("Title", b=True), jc="center")
                 + b.body_para("The body of this document is the longest class."))
     text = docmolde.extract(path, lang="en")
-    text = edit(text, "[p1] Title", "[p1] Title **not bold**")
+    text = edit(text, "[center-bold] Title", "[center-bold] Title **not bold**")
     docmolde.apply(path, text, out, lang="en")
     xml = doc_xml(out)
     assert '<w:b/></w:rPr><w:t xml:space="preserve">Title </w:t>' in xml

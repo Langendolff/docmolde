@@ -8,24 +8,24 @@
 %   o número de colunas é fixo. Na célula: \p = novo parágrafo, \| = barra,
 %   {fundo} = célula sombreada (ex.: mês marcado num cronograma).
 % Classes:
-%   p1: centralizado, negrito — ex.: "FEDERAL UNIVERSITY OF EXAMPLE"
-%   p2: padrão do documento — (só linhas vazias)
-%   p3: centralizado — ex.: "Sample City, 2026"
+%   centro-negrito: centralizado, negrito — ex.: "FEDERAL UNIVERSITY OF EXAMPLE"
+%   vazio: padrão do documento — (só linhas vazias)
+%   centro: centralizado — ex.: "Sample City, 2026"
 %   Heading1: estilo heading 1 — ex.: "1 INTRODUCTION"
 %   corpo: justificado, recuo 1ª linha 1,25 cm — ex.: "This report is a synthetic document"
-%   p4: 10 pt — ex.: "Table 1 – Schedule"
-%   p5: centralizado — (só linhas vazias)
-%   p6: padrão do documento — ex.: "Page"
+%   10pt: 10 pt — ex.: "Table 1 – Schedule"
+%   centro-vazio: centralizado — (só linhas vazias)
+%   normal: padrão do documento — ex.: "Page"
 %
 
-[p1] FEDERAL UNIVERSITY OF EXAMPLE
-[p1] TECHNICAL COLLEGE
-[p2 x3]
-[p1] A SAMPLE REPORT FOR DOCMOLDE
-[p2 x2]
-[p3] Sample City, 2026
-[p2] {#1 quebra de página}
-[p1] CONTENTS
+[centro-negrito] FEDERAL UNIVERSITY OF EXAMPLE
+[centro-negrito] TECHNICAL COLLEGE
+[vazio x3]
+[centro-negrito] A SAMPLE REPORT FOR DOCMOLDE
+[vazio x2]
+[centro] Sample City, 2026
+[vazio] {#1 quebra de página}
+[centro-negrito] CONTENTS
 [#1 sumário automático]
 [#2 quebra de seção]
 [Heading1] {#2 marca}1 INTRODUCTION
@@ -34,12 +34,12 @@ It cites a source{#3 nota} and links to {#4 link:"an example site"}.
 Water is H~2~O and 10^3^ is a thousand; **bold** and *italic* words.
 [Heading1] {#5 marca}2 RESULTS
 Table 1 shows the schedule.
-[p4] Table 1 – Schedule
+[10pt] Table 1 – Schedule
 [#3 tabela]
 | Task | Jan | Feb | Mar |
 | Write | {fundo} |  |  |
 | Review |  | {fundo} |  |
-[p4] Source: the author, 2026.
-[p5] {#6 imagem}
+[10pt] Source: the author, 2026.
+[centro-vazio] {#6 imagem}
 The picture above is a placeholder.
-[p6] Page {#7 campo}
+[normal] Page {#7 campo}

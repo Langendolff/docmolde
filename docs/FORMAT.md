@@ -28,12 +28,22 @@ alignment and language) and the same base bold and italic.
 
 - The class with the most characters is the **body** class. Its paragraphs
   have no tag. It also answers to `[body]` and `[corpo]`.
-- A class whose paragraphs use a paragraph style is named after the style id
-  (`Heading1`; `Heading1.2` for a second class with the same style).
-- Other classes are named `p1`, `p2`... in order of appearance.
+- Other classes are named after their formatting, so a name stays the same as
+  long as the formatting does:
+  - a class with a paragraph style starts with the style id (`Heading1`);
+  - then the alignment (`center`, `just`, `right`, `left`), indents (`indent`,
+    `hanging`, `margin`), `list`, the font size (`10pt`), `bold`, `italic`,
+    `caps` and `empty` (only empty paragraphs); `normal` if there is none;
+  - when two classes would get the same name, only what tells them apart is
+    added: line spacing (`ls1.5`), space before or after in points
+    (`before12`, `after3`) and the font;
+  - if they are still alike, they are numbered (`normal-1`, `normal-2`).
+- In Portuguese the words are `centro`, `justif`, `direita`, `esq`, `recuo`,
+  `pendente`, `margem`, `lista`, `negrito`, `italico`, `maiusc`, `vazio`,
+  `ent1,5`, `antes12`, `depois3`.
 
-Names depend on the document and can change between extractions. Use the names
-from the legend of the text you are editing.
+Names in either language are accepted, and so are the names docmolde 0.1
+used (`p1`, `p2`... in order of appearance; `Heading1.2`).
 
 ## Inline marks
 
@@ -88,7 +98,13 @@ as `[#n table]` followed by one line per row:
 - Rows are matched to the original by content. A row with the same cells is
   copied; an edited row is rebuilt from the original row in its place; a new
   row copies the row before it. Cells that did not change are copied.
-- A row must have as many cells as a row of the original table.
+- A row must have as many cells as a row of the original table, unless
+  columns are added or removed.
+- **Columns.** When most rows have a different number of cells than the
+  table had, columns were added or removed. docmolde compares a row with its
+  original to find where: a new column takes the width and format of the
+  column to its left, and the table keeps its total width. A row with merged
+  cells (such as a title row) stretches over the new columns.
 - Writing `[#n table]` without rows keeps the table unchanged.
 
 ## Applying

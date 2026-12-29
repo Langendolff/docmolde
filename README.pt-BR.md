@@ -66,12 +66,12 @@ docmolde.apply("relatorio.docx", texto, "novo.docx", lang="pt")
 ## O formato do texto
 
 ```
-%   p1: centralizado, negrito — ex.: "UNIVERSIDADE FEDERAL DE EXEMPLO"
+%   centro-negrito: centralizado, negrito — ex.: "UNIVERSIDADE FEDERAL DE EXEMPLO"
 %   Heading1: estilo heading 1 — ex.: "1 INTRODUÇÃO"
 %   corpo: justificado, recuo 1ª linha 1,25 cm — ex.: "Este relatório apresenta"
 %
-[p1] UNIVERSIDADE FEDERAL DE EXEMPLO
-[p2 x3]
+[centro-negrito] UNIVERSIDADE FEDERAL DE EXEMPLO
+[vazio x3]
 [Heading1] {#2 marca}1 INTRODUÇÃO
 Cita uma fonte{#3 nota} e aponta para {#4 link:"um site"}.
 A água é H~2~O e 10^3^ é mil; palavras em **negrito** e *itálico*.
@@ -80,7 +80,7 @@ A água é H~2~O e 10^3^ é mil; palavras em **negrito** e *itálico*.
 | Redação | {fundo} |  |  |
 ```
 
-- **Uma linha por parágrafo.** `[p1]`, `[Heading1]`: a **classe** do
+- **Uma linha por parágrafo.** `[centro-negrito]`, `[Heading1]`: a **classe** do
   parágrafo, um grupo de parágrafos com a mesma formatação (estilo *e*
   formatação direta, porque modelos reais, como os da ABNT, quase sempre são
   formatados à mão). A classe mais usada é o corpo e não leva tag. A legenda no
@@ -94,10 +94,11 @@ A água é H~2~O e 10^3^ é mil; palavras em **negrito** e *itálico*.
   mescladas na vertical). Pode ser movido ou apagado.
 - `[#n tabela]` seguido de linhas `| célula | célula |`: tabela editável.
   Linhas podem ser editadas, criadas (copiam o formato da linha vizinha) ou
-  apagadas; o número de colunas é fixo. Na célula, `\p` começa outro
+  apagadas, e dá para criar ou remover colunas mudando todas as linhas do
+  mesmo jeito (linhas de título mescladas se ajustam). Na célula, `\p` começa outro
   parágrafo, `\|` é uma barra literal e `{fundo}` (ou `{shade}`) sombreia a
   célula, por exemplo para marcar um mês num cronograma.
-- `[p2 x3]`: três parágrafos vazios. Linhas que começam com `%` são ignoradas.
+- `[vazio x3]`: três parágrafos vazios. Linhas que começam com `%` são ignoradas.
 - Escape `\ * ^ ~ { |` com barra invertida; um parágrafo de corpo que começa
   com `[` é escrito `\[`.
 
@@ -147,14 +148,12 @@ servidor MCP estão planejados (veja o [histórico de versões](CHANGELOG.md)).
 
 - Só Word. PowerPoint, planilhas e OpenDocument estão planejados.
 - Tabelas com células mescladas na vertical, ou tabela dentro de célula, são
-  blocos fechados. Não dá para criar ou remover colunas.
+  blocos fechados.
 - O texto de notas de rodapé, cabeçalhos e rodapés não aparece (só a
   referência `{#n nota}`).
 - Num parágrafo editado, formatação de trecho que não seja negrito, itálico,
   sobrescrito ou subscrito (cor ou tamanho diferente em poucas palavras) volta
   ao formato da classe.
-- Os nomes das classes (`p1`, `p2`) seguem a ordem de aparição e podem mudar
-  entre extrações; a formatação que eles representam não muda.
 - Títulos novos só entram no sumário depois de atualizá-lo no Word (F9) ou no
   LibreOffice.
 

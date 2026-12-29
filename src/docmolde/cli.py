@@ -61,6 +61,10 @@ def _stats_line(stats, h):
     out = f"{pfx[0]}: {par}"
     if any(stats.get(k) for k, _ in order[3:]):
         out += f" | {pfx[1]}: {rows}"
+    if stats.get("table_columns_changed"):
+        n = stats["table_columns_changed"]
+        out += (f" | tabelas com colunas alteradas: {n}" if h is HELP["pt"]
+                else f" | tables with changed columns: {n}")
     return out
 
 

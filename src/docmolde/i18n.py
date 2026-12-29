@@ -78,6 +78,8 @@ MESSAGES = {
     "desc.hanging": {"pt": "recuo deslocado {} cm", "en": "hanging indent {} cm"},
     "desc.line": {"pt": "entrelinha {}", "en": "line spacing {}"},
     "desc.list": {"pt": "lista", "en": "list"},
+    "desc.before": {"pt": "espaço antes {} pt", "en": "space before {} pt"},
+    "desc.after": {"pt": "espaço depois {} pt", "en": "space after {} pt"},
     "desc.bold": {"pt": "negrito", "en": "bold"},
     "desc.italic": {"pt": "itálico", "en": "italic"},
     "desc.caps": {"pt": "maiúsculas", "en": "all caps"},

@@ -160,6 +160,16 @@ def heading(text, bm_id=None):
 
 # ---------------------------------------------------------------- package
 
+class _FixedDateZip(zipfile.ZipFile):
+    """Same bytes on every build, so committed examples change only with their content."""
+
+    def writestr(self, name, data, *args, **kwargs):
+        if isinstance(name, str):
+            name = zipfile.ZipInfo(name, date_time=(2026, 1, 1, 0, 0, 0))
+            name.compress_type = self.compression
+        super().writestr(name, data, *args, **kwargs)
+
+
 def make_docx(path, body):
     doc = (f'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
            f'<w:document {NS}><w:body>{body}{SECT}</w:body></w:document>')
@@ -185,7 +195,7 @@ def make_docx(path, body):
                '<Relationship Id="rIdImg1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/img.png"/>'
                '<Relationship Id="rIdLink1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink" Target="https://example.org" TargetMode="External"/>'
                '</Relationships>')
-    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
+    with _FixedDateZip(path, "w", zipfile.ZIP_DEFLATED) as z:
         z.writestr("[Content_Types].xml", ct)
         z.writestr("_rels/.rels", rels)
         z.writestr("word/document.xml", doc)

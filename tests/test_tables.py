@@ -122,3 +122,70 @@ def test_vertical_merge_is_a_closed_block(make, out):
     assert re.search(r'\[#1 table 2x2: "ABC…"\]', text)
     assert "| A |" not in text
     docmolde.apply(path, text, out, lang="en")
+
+
+def team_table(make):
+    return make(b.body_para("The body of this document is the longest class of all.") + b.table([
+        [b.cell("PARTICIPANTS", bold=True, width=6000, span=3)],
+        [b.cell("Name", bold=True), b.cell("ID", bold=True), b.cell("Hours", bold=True)],
+        [b.cell("Ana"), b.cell("123"), b.cell("4 h")],
+        [b.cell("Bia"), b.cell("456"), b.cell("20 h")],
+    ]))
+
+
+def grid(path):
+    return [int(w) for w in re.findall(r'<w:gridCol w:w="(\d+)"/>', doc_xml(path))]
+
+
+def test_add_columns(make, out):
+    path = team_table(make)
+    text = docmolde.extract(path, lang="en")
+    text = edit(text, "| Name | ID | Hours |", "| Name | ID | Role | Hours | Total |")
+    text = edit(text, "| Ana | 123 | 4 h |", "| Ana | 123 | Writer | 4 h | 0.00 |")
+    text = edit(text, "| Bia | 456 | 20 h |", "| Bia | 456 | Reviewer | 20 h | 0.00 |")
+    r = docmolde.verify(path, text, out, lang="en")
+    assert r["ok"], r["differences"]
+    assert r["stats"]["table_columns_changed"] == 1
+    assert len(grid(out)) == 5 and sum(grid(out)) == 6000      # same total width
+    rows = rows_xml(out)
+    assert '<w:gridSpan w:val="5"/>' in rows[0]                 # the title row stretched
+    header = re.findall(r"<w:tc>.*?</w:tc>", rows[1])
+    assert len(header) == 5 and "Role" in header[2]
+    assert '<w:b/></w:rPr><w:t xml:space="preserve">Role' in header[2]   # new header cell is bold too
+    after = docmolde.extract(out, lang="en")
+    assert "| Ana | 123 | Writer | 4 h | 0.00 |" in after
+
+
+def test_add_column_left_empty_in_some_rows(make, out):
+    path = team_table(make)
+    text = docmolde.extract(path, lang="en")
+    text = edit(text, "| Name | ID | Hours |", "| Name | ID | Hours | Notes |")
+    text = edit(text, "| Ana | 123 | 4 h |", "| Ana | 123 | 4 h |  |")
+    text = edit(text, "| Bia | 456 | 20 h |", "| Bia | 456 | 20 h | on leave |")
+    r = docmolde.verify(path, text, out, lang="en")
+    assert r["ok"], r["differences"]
+    assert len(grid(out)) == 4
+
+
+def test_remove_a_column(make, out):
+    path = team_table(make)
+    text = docmolde.extract(path, lang="en")
+    text = edit(text, "| Name | ID | Hours |", "| Name | Hours |")
+    text = edit(text, "| Ana | 123 | 4 h |", "| Ana | 4 h |")
+    text = edit(text, "| Bia | 456 | 20 h |", "| Bia | 20 h |")
+    r = docmolde.verify(path, text, out, lang="en")
+    assert r["ok"], r["differences"]
+    assert len(grid(out)) == 2 and sum(grid(out)) == 6000
+    assert "123" not in doc_xml(out)
+    assert '<w:gridSpan w:val="2"/>' in rows_xml(out)[0]
+
+
+def test_new_month_column_in_a_schedule(report, out):
+    text = docmolde.extract(report, lang="en")
+    text = edit(text, "| Task | Jan | Feb | Mar |", "| Task | Jan | Feb | Mar | Apr |")
+    text = edit(text, "| Write | {shade} |  |  |", "| Write | {shade} |  |  |  |")
+    text = edit(text, "| Review |  | {shade} |  |", "| Review |  | {shade} |  | {shade} |")
+    r = docmolde.verify(report, text, out, lang="en")
+    assert r["ok"], r["differences"]
+    cells = re.findall(r"<w:tc>.*?</w:tc>", rows_xml(out)[2])
+    assert ['w:fill="808080"' in c for c in cells] == [False, False, True, False, True]

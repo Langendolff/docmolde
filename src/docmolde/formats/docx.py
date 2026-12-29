@@ -278,33 +278,137 @@ class Doc:
                 self.items.append(("blk", self._block("block", el)))
         self._name_classes(order)
 
+    # -- class names
+    # Names come from the formatting, so they stay the same between extractions
+    # as long as the formatting does: "centro-negrito", "justif-recuo", "10pt".
+    NAME_TOKENS = {
+        "center": ("centro", "center"), "both": ("justif", "just"), "right": ("direita", "right"),
+        "end": ("direita", "right"), "left": ("esq", "left"), "start": ("esq", "left"),
+        "indent": ("recuo", "indent"), "hanging": ("pendente", "hanging"), "margin": ("margem", "margin"),
+        "list": ("lista", "list"), "bold": ("negrito", "bold"), "italic": ("italico", "italic"),
+        "caps": ("maiusc", "caps"), "empty": ("vazio", "empty"), "normal": ("normal", "normal"),
+        "body": ("corpo", "body"),
+    }
+
+    def _name_features(self, sig, lang):
+        """(style id or None, primary tokens, secondary tokens) of a class, in lang."""
+        k = 0 if lang == "pt" else 1
+        tok = self.NAME_TOKENS
+        cl = self.classes[sig]
+        ppr, rpr = cl["ppr"], cl["rpr"]
+        style = wattr(ppr.find(W + "pStyle"), "val") if ppr is not None else None
+        prim, sec = [], []
+        if ppr is not None:
+            jc = wattr(ppr.find(W + "jc"), "val")
+            if jc in tok:
+                prim.append(tok[jc][k])
+            ind = ppr.find(W + "ind")
+            if ind is not None:
+                for attr, key in (("firstLine", "indent"), ("hanging", "hanging"),
+                                  ("left", "margin"), ("start", "margin")):
+                    v = wattr(ind, attr) or ""
+                    if v.isdigit() and int(v) > 0 and tok[key][k] not in prim:
+                        prim.append(tok[key][k])
+            if ppr.find(W + "numPr") is not None:
+                prim.append(tok["list"][k])
+            sp = ppr.find(W + "spacing")
+            if sp is not None:
+                line = wattr(sp, "line") or ""
+                if line.isdigit():
+                    v = f"{int(line) / 240:g}"
+                    sec.append(("ent" + v.replace(".", ",")) if lang == "pt" else ("ls" + v))
+                for attr, names in (("before", ("antes", "before")), ("after", ("depois", "after"))):
+                    v = wattr(sp, attr) or ""
+                    if v.isdigit() and int(v) > 0:
+                        sec.append(f"{names[k]}{int(v) / 20:g}")
+        if rpr is not None:
+            sz = wattr(rpr.find(W + "sz"), "val") or ""
+            if sz.isdigit():
+                prim.append(f"{int(sz) / 2:g}pt")
+        if cl["base"][0]:
+            prim.append(tok["bold"][k])
+        if cl["base"][1]:
+            prim.append(tok["italic"][k])
+        if rpr is not None and is_on(rpr.find(W + "caps")):
+            prim.append(tok["caps"][k])
+        if sig[4]:
+            prim.append(tok["empty"][k])
+        if rpr is not None:
+            f = wattr(rpr.find(W + "rFonts"), "ascii")
+            if f:
+                sec.append(re.sub(r"\W", "", f))
+        return (re.sub(r"[^\w]", "", style) if style else None), prim, sec
+
+    def _names_in(self, order, default, lang):
+        body = self.NAME_TOKENS["body"][0 if lang == "pt" else 1]
+        normal = self.NAME_TOKENS["normal"][0 if lang == "pt" else 1]
+        feats = {sig: self._name_features(sig, lang) for sig in order if sig != default}
+        names = {sig: (st or "-".join(pr) or normal) for sig, (st, pr, _) in feats.items()}
+
+        def clashes():
+            count = collections.Counter(names.values())
+            groups = collections.defaultdict(list)
+            for sig, n in names.items():
+                if count[n] > 1 or n == body:
+                    groups[n].append(sig)
+            return groups.values()
+
+        for group in clashes():        # 1) styled classes: add their direct formatting
+            for sig in group:
+                st, pr, _ = feats[sig]
+                if st and pr:
+                    names[sig] = "-".join([st] + pr)
+        for group in clashes():        # 2) add only the details that tell them apart
+            common = set.intersection(*(set(feats[sig][2]) for sig in group))
+            for sig in group:
+                extra = [x for x in feats[sig][2] if x not in common]
+                if extra:
+                    names[sig] = "-".join([names[sig]] + extra)
+        final, seen = {}, collections.Counter()
+        if default is not None:
+            final[default] = body
+        count = collections.Counter(names.values())
+        for sig in order:              # 3) last resort: number them in order
+            if sig == default:
+                continue
+            n = names[sig]
+            if count[n] > 1 or n == body:
+                seen[n] += 1
+                n = f"{n}-{seen[n]}"
+            final[sig] = n
+        return final
+
     def _name_classes(self, order):
         text_classes = [s for s in order if not s[4]]
         default = max(text_classes or order, key=lambda s: self.classes[s]["chars"]) if order else None
-        used, n = set(), 1
+        names = {lang: self._names_in(order, default, lang) for lang in ("pt", "en")}
+        cur = self.lang if self.lang in names else "en"
+        other = "en" if cur == "pt" else "pt"
         for sig in order:
-            cl = self.classes[sig]
+            self.classes[sig]["name"] = names[cur][sig]
+        self.by_name = {names[cur][s]: s for s in order}
+        for s in order:                # the other language's names also work
+            self.by_name.setdefault(names[other][s], s)
+        legacy, n = set(), 1           # names used by docmolde 0.1 (order of appearance)
+        for sig in order:
             if sig == default:
-                name = "corpo" if self.lang == "pt" else "body"
+                continue
+            sid = wattr(self.classes[sig]["ppr"].find(W + "pStyle"), "val") if self.classes[sig]["ppr"] is not None else None
+            if sid:
+                base = re.sub(r"[^\w]", "", sid)
+                name, j = base, 2
+                while name in legacy:
+                    name, j = f"{base}.{j}", j + 1
             else:
-                sid = wattr(cl["ppr"].find(W + "pStyle"), "val") if cl["ppr"] is not None else None
-                if sid:
-                    base = re.sub(r"[^\w]", "", sid)
-                    name, j = base, 2
-                    while name in used:
-                        name, j = f"{base}.{j}", j + 1
-                else:
-                    while f"p{n}" in used:
-                        n += 1
-                    name = f"p{n}"
-            used.add(name)
-            cl["name"] = name
-        self.default = default
-        self.by_name = {self.classes[s]["name"]: s for s in order}
-        # the body class answers to its name in either language
+                while f"p{n}" in legacy:
+                    n += 1
+                name = f"p{n}"
+            legacy.add(name)
+            self.by_name.setdefault(name, sig)
         if default is not None:
             self.by_name.setdefault("corpo", default)
             self.by_name.setdefault("body", default)
+        self.default = default
         self.order = order
 
     # -- tables
@@ -387,6 +491,11 @@ class Doc:
             if sp is not None and (wattr(sp, "line") or "").isdigit():
                 v = f"{int(wattr(sp, 'line')) / 240:g}"
                 d.append(t("desc.line", lang, v.replace(".", ",") if lang == "pt" else v))
+            if sp is not None:
+                for attr in ("before", "after"):
+                    v = wattr(sp, attr) or ""
+                    if v.isdigit() and int(v) > 0:
+                        d.append(t("desc." + attr, lang, f"{int(v) / 20:g}"))
             if ppr.find(W + "numPr") is not None:
                 d.append(t("desc.list", lang))
         if rpr is not None:
@@ -623,8 +732,151 @@ def build_cell(doc, tinfo, row, tcell, text, record=None):
     return tc
 
 
+def _spans(row):
+    out = []
+    for c in row["cells"]:
+        gs = c["el"].find(f"{W}tcPr/{W}gridSpan")
+        out.append(int(wattr(gs, "val")) if gs is not None and (wattr(gs, "val") or "").isdigit() else 1)
+    return out
+
+
+def _column_map(rows, new_rows, ncols):
+    """When the edited rows have a different number of columns, work out where
+    columns were added or removed. Returns src (one entry per new column: the
+    old column it comes from, or None if new), or None if columns did not change."""
+    plain = [i for i, r in enumerate(rows) if len(r["cells"]) == ncols and all(x == 1 for x in _spans(r))]
+    if not plain or not new_rows:
+        return None
+    counts = collections.Counter(len(cells) for _, cells in new_rows)
+    c_new = counts.most_common(1)[0][0]
+    if c_new == ncols or c_new < 1:
+        return None
+    j = next(k for k, (_, cells) in enumerate(new_rows) if len(cells) == c_new)
+    i = j if j in plain else plain[0]
+    old = [canon_cell(c["text"]) for c in rows[i]["cells"]]
+    new = [canon_cell(c) for c in new_rows[j][1]]
+    src = []
+    for op, a1, a2, b1, b2 in difflib.SequenceMatcher(a=old, b=new, autojunk=False).get_opcodes():
+        if op == "equal":
+            src += list(range(a1, a2))
+        elif op == "replace":
+            n = min(a2 - a1, b2 - b1)
+            src += list(range(a1, a1 + n)) + [None] * (b2 - b1 - n)
+        elif op == "insert":
+            src += [None] * (b2 - b1)
+    return src
+
+
+def _blank_cell(tcell, row):
+    """A copy of tcell with no text and the row's usual shading."""
+    tc = copy.deepcopy(tcell["el"])
+    paras = tc.findall(W + "p")
+    for p in paras[1:]:
+        tc.remove(p)
+    for c in list(paras[0]):
+        if ln(c) != "pPr":
+            paras[0].remove(c)
+    if tcell["marked"]:
+        set_shd(tc, row["major_shd"])
+    proto = dict(tcell["paras"][0], el=paras[0], segs=[], text="")
+    return dict(el=tc, paras=[proto], fill=row["major"], shd=row["major_shd"], marked=False, text="")
+
+
+def _remap_columns(tinfo, src):
+    """A copy of the table analysis with columns added or removed as src says."""
+    old_grid = [int(wattr(g, "w") or 0) for g in tinfo["el"].find(W + "tblGrid")]
+    ncols = len(old_grid)
+    rows = []
+    for row in tinfo["rows"]:
+        spans = _spans(row)
+        plain = len(row["cells"]) == ncols and all(x == 1 for x in spans)
+        new = dict(row)
+        if plain:
+            cells = []
+            for j, k in enumerate(src):
+                if k is not None:
+                    cells.append(row["cells"][k])
+                else:
+                    near = next((src[x] for x in range(j - 1, -1, -1) if src[x] is not None),
+                                next((x for x in src if x is not None), 0))
+                    cells.append(_blank_cell(row["cells"][near], row))
+            new["cells"] = cells
+        else:
+            owner, start = {}, 0           # old grid column -> cell index
+            for ci, n in enumerate(spans):
+                for g in range(start, start + n):
+                    owner[g] = ci
+                start += n
+            span_new = collections.Counter()
+            last = None
+            for j, k in enumerate(src):
+                ci = owner.get(k) if k is not None else last
+                if ci is None:
+                    ci = owner.get(next((x for x in src if x is not None), 0), 0)
+                span_new[ci] += 1
+                last = ci
+            cells = []
+            for ci, c in enumerate(row["cells"]):
+                if span_new[ci] == 0:
+                    continue
+                c = dict(c, el=copy.deepcopy(c["el"]))
+                pr = c["el"].find(W + "tcPr")
+                if pr is None:
+                    pr = etree.Element(W + "tcPr")
+                    c["el"].insert(0, pr)
+                for e in pr.findall(W + "gridSpan"):
+                    pr.remove(e)
+                if span_new[ci] > 1:
+                    g = etree.Element(W + "gridSpan")
+                    g.set(W + "val", str(span_new[ci]))
+                    insert_ordered(pr, g, TCPR_ORDER)
+                cells.append(c)
+            new["cells"] = cells
+        tr = copy.deepcopy(row["el"])
+        for tc in tr.findall(W + "tc"):
+            tr.remove(tc)
+        for c in new["cells"]:
+            tr.append(copy.deepcopy(c["el"]))
+        new["el"] = tr
+        rows.append(new)
+    widths = []
+    for j, k in enumerate(src):
+        if k is not None:
+            widths.append(old_grid[k])
+        else:
+            near = next((src[x] for x in range(j - 1, -1, -1) if src[x] is not None), 0)
+            widths.append(old_grid[near] if old_grid else 0)
+    total, new_total = sum(old_grid), sum(widths)
+    if total and new_total:
+        widths = [round(w * total / new_total) for w in widths]
+        widths[-1] += total - sum(widths)
+    return dict(tinfo, rows=rows, grid=widths)
+
+
+def _apply_grid(tbl, widths):
+    grid = tbl.find(W + "tblGrid")
+    for g in list(grid):
+        grid.remove(g)
+    for w in widths:
+        etree.SubElement(grid, W + "gridCol").set(W + "w", str(w))
+    for tr in tbl.findall(W + "tr"):
+        k = 0
+        for tc in tr.findall(W + "tc"):
+            gs = tc.find(f"{W}tcPr/{W}gridSpan")
+            n = int(wattr(gs, "val")) if gs is not None else 1
+            tcw = tc.find(f"{W}tcPr/{W}tcW")
+            if tcw is not None and wattr(tcw, "type") in (None, "dxa"):
+                tcw.set(W + "w", str(sum(widths[k:k + n])))
+            k += n
+
+
 def build_table(doc, bid, new_rows, stats, trace=None):
     tinfo = doc.tables[bid]
+    ncols = len(tinfo["el"].find(W + "tblGrid"))
+    src = _column_map(tinfo["rows"], new_rows, ncols)
+    if src is not None:
+        tinfo = _remap_columns(tinfo, src)
+        stats["table_columns_changed"] += 1
     rows = tinfo["rows"]
     orig_keys = [tuple(canon_cell(c["text"]) for c in r["cells"]) for r in rows]
     new_keys = [tuple(canon_cell(c) for c in cells) for _, cells in new_rows]
@@ -670,6 +922,8 @@ def build_table(doc, bid, new_rows, stats, trace=None):
             tbl.append(tr)
             stats["table_rows_rebuilt"] += 1
     stats["table_rows_removed"] += len(rows) - used
+    if src is not None:
+        _apply_grid(tbl, tinfo["grid"])
     return tbl
 
 
@@ -747,7 +1001,14 @@ def apply_text(original, text, output, lang="en", trace=None):
     if doc.final_sectpr is not None:
         body.append(doc.final_sectpr)
 
-    xml = etree.tostring(doc.root, xml_declaration=True, encoding="UTF-8", standalone=True)
+    with zipfile.ZipFile(original) as zin:
+        before = zin.read("word/document.xml")
+    xml = etree.tostring(doc.root)
+    if etree.tostring(etree.fromstring(before), method="c14n") == etree.tostring(doc.root, method="c14n"):
+        xml = before                   # nothing changed: keep the original bytes
+    else:                              # keep the original XML declaration, as Word writes it
+        m = re.match(rb"\s*<\?xml[^>]*\?>\s*", before)
+        xml = (m.group(0) if m else b'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n') + xml
     with zipfile.ZipFile(original) as zin, zipfile.ZipFile(output, "w") as zout:
         for info in zin.infolist():
             data = xml if info.filename == "word/document.xml" else zin.read(info.filename)

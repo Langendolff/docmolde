@@ -22,8 +22,7 @@ def test_unedited_document_is_identical(report, out, lang):
     zo, zn = zipfile.ZipFile(report), zipfile.ZipFile(out)
     assert zo.namelist() == zn.namelist()
     for name in zo.namelist():
-        if name != "word/document.xml":
-            assert zo.read(name) == zn.read(name), name
+        assert zo.read(name) == zn.read(name), name     # byte for byte, document.xml included
 
 
 @pytest.mark.parametrize("lang", ["pt", "en"])
@@ -50,3 +49,12 @@ def test_legend_and_classes_are_described(report):
     assert "centralizado, negrito" in pt and "centered, bold" in en
     assert "{fundo}" in pt and "{shade}" in en
     assert "\nThis report is a synthetic document used to test docmolde.\n" in pt
+
+
+def test_class_names_come_from_formatting(report):
+    en = docmolde.extract(report, lang="en")
+    pt = docmolde.extract(report, lang="pt")
+    for name in ("[center-bold] FEDERAL", "[empty x3]", "[center] Sample City", "[10pt] Table 1"):
+        assert name in en
+    for name in ("[centro-negrito] FEDERAL", "[vazio x3]", "[centro] Sample City", "[10pt] Table 1"):
+        assert name in pt
