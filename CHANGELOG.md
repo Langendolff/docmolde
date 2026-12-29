@@ -13,6 +13,9 @@ Added:
 - The legend describes space before and after a paragraph.
 - In an edited paragraph, unchanged words keep their run format (colour,
   size, font), and replaced words take the format of what they replace.
+- `docmolde ai` (`docmolde ia`): edit a document from a request with Claude.
+  Errors go back to the model until the text applies; warns about removed
+  objects. Needs the `ai` extra (`docmolde[ai]`).
 
 Changed:
 - An unedited document comes back byte for byte identical, XML declaration
@@ -21,7 +24,6 @@ Changed:
 Planned:
 - Footnote, header and footer text.
 - Apply edits as tracked changes.
-- `docmolde ai`: edit a document from a request with Claude, retrying on errors.
 - `docmolde mcp`: an MCP server for AI assistants.
 - PowerPoint (.pptx), OpenDocument (.odt) and spreadsheets (.xlsx).
 

@@ -35,9 +35,10 @@ docmolde fica no meio:
 
 ```bash
 uv tool install docmolde        # ou: pipx install docmolde
+uv tool install 'docmolde[ai]'  # com o comando `docmolde ia`
 ```
 
-Python 3.10 ou mais novo. A única dependência é o `lxml`.
+Python 3.10 ou mais novo. A única dependência é o `lxml` (o `docmolde ia` também precisa do `anthropic`, que o extra `ai` instala).
 
 ## Usar
 
@@ -131,6 +132,27 @@ a formatação e o sombreamento, com o que o texto pediu.
 
 ## Usar com uma IA
 
+### Com o Claude, num comando
+
+```bash
+uv tool install 'docmolde[ai]'
+ant auth login                  # ou defina ANTHROPIC_API_KEY
+docmolde ia relatorio.docx "Transforme o cronograma num plano mensal até junho" -o novo.docx --diff
+```
+
+O `docmolde ia` envia o texto do documento e o pedido ao Claude
+(`claude-opus-5-5` por padrão; `--model` e `--effort` mudam isso), aplica a
+resposta sobre o original e confere o resultado. Se a resposta não aplicar, o
+erro volta para o modelo, até `--tries` vezes (3). Ele avisa quando o modelo
+removeu uma figura, nota ou tabela, nunca sobrescreve o original e mostra os
+tokens usados. Só o texto vai para a API, não o arquivo. As credenciais vêm
+do `ant auth login` (a CLI da Anthropic) ou de `ANTHROPIC_API_KEY`; o uso é
+cobrado nessa conta da API do Claude.
+
+Em Python: `docmolde.ai.edit("relatorio.docx", "pedido", "novo.docx")`.
+
+### Com qualquer modelo
+
 O texto se explica sozinho: dê ao modelo o texto extraído e o pedido, e peça o
 texto inteiro de volta.
 
@@ -143,10 +165,9 @@ movidos ou apagados.
 
 Se o `aplicar` falhar, o erro diz a linha e o problema (`classe [p99]
 desconhecida`, `a tabela [#3] tem 11 colunas, mas a linha tem 3 células`):
-devolva para o modelo e peça o texto corrigido. Comandos de IA prontos e um
-servidor MCP estão planejados (veja o [histórico de versões](CHANGELOG.md)).
+devolva para o modelo e peça o texto corrigido.
 
-## Limitações (0.1)
+## Limitações
 
 - Só Word. PowerPoint, planilhas e OpenDocument estão planejados.
 - Tabelas com células mescladas na vertical, ou tabela dentro de célula, são

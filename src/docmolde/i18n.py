@@ -112,6 +112,45 @@ MESSAGES = {
         "en": "{path} is not a Word document (.docx).",
     },
     "err.line": {"pt": "linha {line}: {msg}", "en": "line {line}: {msg}"},
+    # docmolde ai
+    "ai.retry": {
+        "pt": "O texto não pôde ser aplicado: {error}\nCorrija e devolva o documento INTEIRO.",
+        "en": "The text could not be applied: {error}\nFix it and return the WHOLE document again.",
+    },
+    "ai.same_file": {
+        "pt": "o resultado não pode sobrescrever o documento original; escolha outro arquivo de saída.",
+        "en": "the result cannot overwrite the original document; choose another output file.",
+    },
+    "ai.refused": {
+        "pt": "o modelo recusou o pedido (categoria: {category}).",
+        "en": "the model declined the request (category: {category}).",
+    },
+    "ai.too_long": {
+        "pt": "o documento editado não coube numa resposta do modelo.",
+        "en": "the edited document did not fit in one answer from the model.",
+    },
+    "ai.gave_up": {
+        "pt": "o modelo não conseguiu um texto válido em {tries} tentativas. Último erro: {error}",
+        "en": "the model did not produce a valid text in {tries} attempts. Last error: {error}",
+    },
+    "ai.missing_sdk": {
+        "pt": "o comando ai precisa do pacote anthropic: uv tool install 'docmolde[ai]' (ou pip install 'docmolde[ai]').",
+        "en": "the ai command needs the anthropic package: uv tool install 'docmolde[ai]' (or pip install 'docmolde[ai]').",
+    },
+    "ai.no_credentials": {
+        "pt": "sem credenciais da API do Claude: rode `ant auth login` ou defina ANTHROPIC_API_KEY.",
+        "en": "no Claude API credentials: run `ant auth login` or set ANTHROPIC_API_KEY.",
+    },
+    "ai.attempt": {"pt": "Claude está editando (tentativa {n})…", "en": "Claude is editing (attempt {n})…"},
+    "ai.removed": {
+        "pt": "atenção: a IA removeu objetos ou blocos: {ids}",
+        "en": "warning: the AI removed objects or blocks: {ids}",
+    },
+    "ai.usage": {
+        "pt": "tokens: entrada {inp} (cache {cache}), saída {out} | tentativas: {n}",
+        "en": "tokens: input {inp} (cached {cache}), output {out} | attempts: {n}",
+    },
+    "ai.wrote": {"pt": "gravado: {path}", "en": "written: {path}"},
 }
 
 

@@ -1,4 +1,4 @@
-"""Command line: docmolde extract|apply|verify|measure (Portuguese names also work)."""
+"""Command line: docmolde extract|apply|verify|measure|ai (Portuguese names also work)."""
 import argparse
 import sys
 
@@ -6,7 +6,7 @@ from . import __version__, api
 from .errors import DocmoldeError, TextError
 from .i18n import default_lang
 
-ALIASES = {"extrair": "extract", "aplicar": "apply", "verificar": "verify", "medir": "measure"}
+ALIASES = {"extrair": "extract", "aplicar": "apply", "verificar": "verify", "medir": "measure", "ia": "ai"}
 
 HELP = {
     "pt": dict(
@@ -15,6 +15,12 @@ HELP = {
         apply="aplica o texto editado sobre o documento original",
         verify="aplica e confere se o resultado bate com o texto",
         measure="compara o tamanho do XML, do texto docmolde e do texto puro",
+        ai="edita o documento com o Claude a partir de um pedido (precisa de docmolde[ai])",
+        request="o que mudar, em linguagem natural",
+        ai_output="documento a gravar (padrão: <nome>-ia.docx)",
+        model="modelo do Claude (padrão: {})", effort="esforço do modelo: low, medium, high, xhigh ou max",
+        tries="tentativas quando o texto não aplica (padrão: 3)",
+        diff="mostra as linhas alteradas", suffix="-ia",
         document="documento .docx original",
         text="arquivo de texto (- = entrada/saída padrão)",
         output="documento .docx a gravar",
@@ -31,6 +37,12 @@ HELP = {
         apply="apply edited text onto the original document",
         verify="apply and check that the result matches the text",
         measure="compare the size of the XML, the docmolde text and the bare text",
+        ai="edit the document from a request, with Claude (needs docmolde[ai])",
+        request="what to change, in plain language",
+        ai_output="document to write (default: <name>-ai.docx)",
+        model="Claude model (default: {})", effort="model effort: low, medium, high, xhigh or max",
+        tries="attempts when the text does not apply (default: 3)",
+        diff="show the changed lines", suffix="-ai",
         document="original .docx document",
         text="text file (- = standard input/output)",
         output=".docx document to write",
@@ -84,7 +96,41 @@ def build_parser(lang):
         a.add_argument("output", help=h["output"])
     m = sub.add_parser("measure", aliases=["medir"], help=h["measure"])
     m.add_argument("documents", nargs="+", help=h["document"])
+    from .ai import MODEL
+    a = sub.add_parser("ai", aliases=["ia"], help=h["ai"])
+    a.add_argument("document", help=h["document"])
+    a.add_argument("request", help=h["request"])
+    a.add_argument("-o", "--output", help=h["ai_output"])
+    a.add_argument("--model", default=MODEL, help=h["model"].format(MODEL))
+    a.add_argument("--effort", choices=("low", "medium", "high", "xhigh", "max"), help=h["effort"])
+    a.add_argument("--tries", type=int, default=3, help=h["tries"])
+    a.add_argument("--diff", action="store_true", help=h["diff"])
     return p
+
+
+def _run_ai(args, lang, h):
+    import os
+
+    from . import ai
+    from .i18n import t
+    out = args.output or os.path.splitext(args.document)[0] + h["suffix"] + ".docx"
+
+    def progress(kind, n):
+        if kind == "attempt":
+            print(t("ai.attempt", lang, n=n), file=sys.stderr, flush=True)
+
+    r = ai.edit(args.document, args.request, out, lang=lang, model=args.model, effort=args.effort,
+                tries=args.tries, progress=progress)
+    if args.diff:
+        print(ai.diff(r["original_text"], r["text"], os.path.basename(args.document)))
+    print(_stats_line(r["stats"], h))
+    if r["removed"]:
+        print(t("ai.removed", lang, ids=", ".join("#" + i for i in r["removed"])), file=sys.stderr)
+    u = r["usage"]
+    print(t("ai.usage", lang, inp=u["input_tokens"] + u["cache_read_input_tokens"] + u["cache_creation_input_tokens"],
+            cache=u["cache_read_input_tokens"], out=u["output_tokens"], n=r["attempts"]))
+    print(t("ai.wrote", lang, path=out))
+    return 0 if r["verify"]["ok"] else 1
 
 
 def _utf8_streams():
@@ -131,6 +177,8 @@ def main(argv=None):
                 if r["changed_parts"]:
                     print(f"  {h['parts']} {', '.join(r['changed_parts'])}")
                 return 1
+        elif cmd == "ai":
+            return _run_ai(args, lang, h)
         elif cmd == "measure":
             for path in args.documents:
                 m = api.measure(path, lang)

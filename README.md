@@ -35,9 +35,10 @@ on the way back. docmolde sits in between:
 
 ```bash
 uv tool install docmolde        # or: pipx install docmolde
+uv tool install 'docmolde[ai]'  # with the `docmolde ai` command
 ```
 
-Python 3.10 or newer. The only dependency is `lxml`.
+Python 3.10 or newer. The only dependency is `lxml` (`docmolde ai` also needs `anthropic`, which the `ai` extra installs).
 
 ## Use
 
@@ -129,6 +130,27 @@ cell, with what the text asked for.
 
 ## Using it with an AI
 
+### With Claude, in one command
+
+```bash
+uv tool install 'docmolde[ai]'
+ant auth login                  # or set ANTHROPIC_API_KEY
+docmolde ai report.docx "Turn the schedule into a monthly plan up to June" -o new.docx --diff
+```
+
+`docmolde ai` sends the document's text and your request to Claude
+(`claude-opus-5-5` by default; `--model` and `--effort` change it), applies
+the answer onto the original and checks the result. If the answer does not
+apply, the error goes back to the model, up to `--tries` times (3). It warns
+when the model removed a picture, note or table, never overwrites the
+original, and prints the tokens it used. Only the text goes to the API, not
+the file. Credentials come from `ant auth login` (Anthropic's CLI) or
+`ANTHROPIC_API_KEY`; usage is billed to that Claude API account.
+
+From Python: `docmolde.ai.edit("report.docx", "request", "new.docx")`.
+
+### With any model
+
 The text is self-describing: give the model the extracted text and your
 request, and ask for the whole text back.
 
@@ -141,10 +163,9 @@ be moved or deleted.
 
 If `apply` fails, its error names the line and the problem (`unknown class
 [p99]`, `table [#3] has 11 columns, but the row has 3 cells`): send it back to
-the model and ask for a corrected text. Built-in AI commands and an MCP server
-are planned (see the [changelog](CHANGELOG.md)).
+the model and ask for a corrected text.
 
-## Limitations (0.1)
+## Limitations
 
 - Word only. PowerPoint, spreadsheets and OpenDocument are planned.
 - Tables with vertically merged cells, or a table inside a cell, are closed
