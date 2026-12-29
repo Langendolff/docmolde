@@ -1,0 +1,47 @@
+% docmolde: each line is a paragraph. A line without a [tag] = body.
+% **bold** *italic* ^superscript^ ~subscript~ \n = line break.
+% {#n} = object in the text (picture, note, field, link): move or delete it, do not edit it.
+% [#n ...] = kept block (table of contents, section break, merged table): move or delete it.
+% [tag xN] = N empty paragraphs. Lines starting with % are ignored.
+% Editable table: [#n table] followed by one line "| cell | cell |" per table
+%   row. Rows can be edited, added (they copy the format of the row next to them) or deleted;
+%   the number of columns is fixed. In a cell: \p = new paragraph, \| = a bar,
+%   {shade} = shaded cell (e.g. a month marked in a schedule).
+% Classes:
+%   p1: centered, bold — e.g. "FEDERAL UNIVERSITY OF EXAMPLE"
+%   p2: document default — (empty lines only)
+%   p3: centered — e.g. "Sample City, 2026"
+%   Heading1: style heading 1 — e.g. "1 INTRODUCTION"
+%   body: justified, first-line indent 1.25 cm — e.g. "This report is a synthetic document"
+%   p4: 10 pt — e.g. "Table 1 – Schedule"
+%   p5: centered — (empty lines only)
+%   p6: document default — e.g. "Page"
+%
+
+[p1] FEDERAL UNIVERSITY OF EXAMPLE
+[p1] TECHNICAL COLLEGE
+[p2 x3]
+[p1] A SAMPLE REPORT FOR DOCMOLDE
+[p2 x2]
+[p3] Sample City, 2026
+[p2] {#1 page break}
+[p1] CONTENTS
+[#1 table of contents]
+[#2 section break]
+[Heading1] {#2 bookmark}1 INTRODUCTION
+This report is a synthetic document used to show what **docmolde** does.
+It cites a source{#3 note} and links to {#4 link:"an example site"}.
+Water is H~2~O and 10^3^ is a thousand; **bold** and *italic* words.
+[Heading1] 2 METHOD
+The text was edited as plain text and applied back onto the original file.
+[Heading1] {#5 bookmark}3 RESULTS
+Table 1 shows the schedule.
+[p4] Table 1 – Schedule
+[#3 table]
+| Task | Jan | Feb | Mar |
+| Write | {shade} |  |  |
+| Review |  | {shade} |  |
+| Publish |  |  | {shade} |
+[p4] Source: the author, 2026.
+[p5] {#6 picture}
+[p6] Page {#7 field}

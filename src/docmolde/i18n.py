@@ -1,0 +1,131 @@
+"""Messages in Portuguese and English.
+
+The language changes only what people and AIs read: the legend at the top of
+the extracted text, class descriptions and error messages. The syntax of the
+text is the same in both languages, and text written in one language applies
+with either setting.
+"""
+import locale
+import os
+
+LANGS = ("pt", "en")
+
+MESSAGES = {
+    # ---- legend
+    "legend.header": {
+        "pt": "docmolde: cada linha é um parágrafo. Linha sem [tag] = corpo.",
+        "en": "docmolde: each line is a paragraph. A line without a [tag] = body.",
+    },
+    "legend.marks": {
+        "pt": "**negrito** *itálico* ^sobrescrito^ ~subscrito~ \\n = quebra de linha.",
+        "en": "**bold** *italic* ^superscript^ ~subscript~ \\n = line break.",
+    },
+    "legend.atoms": {
+        "pt": "{#n} = objeto no texto (imagem, nota, campo, link): pode mover ou apagar, não editar.",
+        "en": "{#n} = object in the text (picture, note, field, link): move or delete it, do not edit it.",
+    },
+    "legend.blocks": {
+        "pt": "[#n ...] = bloco preservado (sumário, quebra de seção, tabela mesclada): pode mover ou apagar.",
+        "en": "[#n ...] = kept block (table of contents, section break, merged table): move or delete it.",
+    },
+    "legend.empty": {
+        "pt": "[tag xN] = N parágrafos vazios. Linhas com % são ignoradas.",
+        "en": "[tag xN] = N empty paragraphs. Lines starting with % are ignored.",
+    },
+    "legend.table1": {
+        "pt": "Tabela editável: [#n tabela] e, abaixo, uma linha \"| célula | célula |\" por linha da",
+        "en": "Editable table: [#n table] followed by one line \"| cell | cell |\" per table",
+    },
+    "legend.table2": {
+        "pt": "  tabela. Linhas podem ser editadas, criadas (herdam o formato da vizinha) ou apagadas;",
+        "en": "  row. Rows can be edited, added (they copy the format of the row next to them) or deleted;",
+    },
+    "legend.table3": {
+        "pt": "  o número de colunas é fixo. Na célula: \\p = novo parágrafo, \\| = barra,",
+        "en": "  the number of columns is fixed. In a cell: \\p = new paragraph, \\| = a bar,",
+    },
+    "legend.table4": {
+        "pt": "  {fundo} = célula sombreada (ex.: mês marcado num cronograma).",
+        "en": "  {shade} = shaded cell (e.g. a month marked in a schedule).",
+    },
+    "legend.classes": {"pt": "Classes:", "en": "Classes:"},
+    # ---- block and object names (labels only: the text is parsed by number)
+    "kind.table": {"pt": "tabela", "en": "table"},
+    "kind.section": {"pt": "quebra de seção", "en": "section break"},
+    "kind.toc": {"pt": "sumário automático", "en": "table of contents"},
+    "kind.block": {"pt": "bloco", "en": "block"},
+    "kind.image": {"pt": "imagem", "en": "picture"},
+    "kind.object": {"pt": "objeto", "en": "object"},
+    "kind.note": {"pt": "nota", "en": "note"},
+    "kind.symbol": {"pt": "símbolo", "en": "symbol"},
+    "kind.comment": {"pt": "comentário", "en": "comment"},
+    "kind.ruby": {"pt": "ruby", "en": "ruby"},
+    "kind.link": {"pt": "link", "en": "link"},
+    "kind.field": {"pt": "campo", "en": "field"},
+    "kind.formula": {"pt": "fórmula", "en": "formula"},
+    "kind.change": {"pt": "alteração", "en": "tracked change"},
+    "kind.text": {"pt": "texto", "en": "text"},
+    "kind.bookmark": {"pt": "marca", "en": "bookmark"},
+    "kind.pagebreak": {"pt": "quebra de página", "en": "page break"},
+    # ---- class descriptions
+    "desc.style": {"pt": "estilo {}", "en": "style {}"},
+    "desc.center": {"pt": "centralizado", "en": "centered"},
+    "desc.both": {"pt": "justificado", "en": "justified"},
+    "desc.right": {"pt": "à direita", "en": "right-aligned"},
+    "desc.left": {"pt": "à esquerda", "en": "left-aligned"},
+    "desc.firstLine": {"pt": "recuo 1ª linha {} cm", "en": "first-line indent {} cm"},
+    "desc.leftIndent": {"pt": "recuo esq. {} cm", "en": "left indent {} cm"},
+    "desc.hanging": {"pt": "recuo deslocado {} cm", "en": "hanging indent {} cm"},
+    "desc.line": {"pt": "entrelinha {}", "en": "line spacing {}"},
+    "desc.list": {"pt": "lista", "en": "list"},
+    "desc.bold": {"pt": "negrito", "en": "bold"},
+    "desc.italic": {"pt": "itálico", "en": "italic"},
+    "desc.caps": {"pt": "maiúsculas", "en": "all caps"},
+    "desc.default": {"pt": "padrão do documento", "en": "document default"},
+    "desc.example": {"pt": "ex.:", "en": "e.g."},
+    "desc.empty": {"pt": "(só linhas vazias)", "en": "(empty lines only)"},
+    # ---- errors
+    "err.block": {
+        "pt": "o bloco [#{bid}] não existe no original.",
+        "en": "block [#{bid}] does not exist in the original.",
+    },
+    "err.atom": {
+        "pt": "o objeto {{#{aid}}} não existe no original.",
+        "en": "object {{#{aid}}} does not exist in the original.",
+    },
+    "err.class": {
+        "pt": "classe [{name}] desconhecida. Válidas: {valid}",
+        "en": "unknown class [{name}]. Valid classes: {valid}",
+    },
+    "err.row_outside": {
+        "pt": "linha de tabela fora de uma tabela editável.",
+        "en": "table row outside an editable table.",
+    },
+    "err.columns": {
+        "pt": "a tabela [#{bid}] tem {cols} colunas, mas a linha tem {cells} células.",
+        "en": "table [#{bid}] has {cols} columns, but the row has {cells} cells.",
+    },
+    "err.not_docx": {
+        "pt": "{path} não é um documento Word (.docx).",
+        "en": "{path} is not a Word document (.docx).",
+    },
+    "err.line": {"pt": "linha {line}: {msg}", "en": "line {line}: {msg}"},
+}
+
+
+def default_lang():
+    """Portuguese when the system language is Portuguese, English otherwise."""
+    for var in ("DOCMOLDE_LANG", "LC_ALL", "LC_MESSAGES", "LANG"):
+        val = os.environ.get(var, "")
+        if val:
+            return "pt" if val.lower().startswith("pt") else "en"
+    try:
+        loc = locale.getlocale()[0] or ""
+    except ValueError:
+        loc = ""
+    return "pt" if loc.lower().startswith("pt") else "en"
+
+
+def t(key, lang, *args, **kwargs):
+    text = MESSAGES[key][lang if lang in LANGS else "en"]
+    return text.format(*args, **kwargs) if (args or kwargs) else text

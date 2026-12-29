@@ -1,0 +1,148 @@
+"""Public Python API.
+
+    import docmolde
+    text = docmolde.extract("model.docx")
+    ...                                   # an AI or a person edits text
+    docmolde.apply("model.docx", text, "out.docx")
+"""
+import os
+import re
+import zipfile
+
+from .formats import docx as _docx
+from .i18n import default_lang
+
+
+def _lang(lang):
+    return lang or default_lang()
+
+
+def _check_format(path):
+    ext = os.path.splitext(str(path))[1].lower()
+    if ext not in (".docx", ".docm", ".dotx", ".dotm"):
+        from .errors import UnsupportedDocument
+        from .i18n import t
+        raise UnsupportedDocument(t("err.not_docx", _lang(None), path=path))
+
+
+def extract(path, lang=None):
+    """Return the docmolde text of a document."""
+    _check_format(path)
+    return _docx.extract_text(_docx.Doc(path, _lang(lang)))
+
+
+def apply(original, text, output, lang=None):
+    """Apply edited text to ``original`` and write the result to ``output``.
+
+    Returns counts of what was kept, rebuilt and removed. Raises
+    ``docmolde.TextError`` (with ``.line``) when the text cannot be applied;
+    nothing is written then.
+    """
+    _check_format(original)
+    return _docx.apply_text(original, text, output, _lang(lang))
+
+
+def _canon_segs(segs):
+    """Absolute formatting of a paragraph, with object numbers ignored."""
+    return tuple(("a",) if sg[0] == "a" else ("t", sg[1], sg[2]) for sg in segs)
+
+
+def _canon_table(rows):
+    return tuple(tuple((fill, tuple(_canon_segs(p) for p in paras)) for fill, paras in row) for row in rows)
+
+
+def _written(trace):
+    out = []
+    for it in trace:
+        if it[0] == "p":
+            out.append(("p", it[1], it[2], _canon_segs(it[3])))
+        elif it[0] == "tbl":
+            out.append(("tbl", _canon_table(it[1])))
+        else:
+            out.append(it)
+    return out
+
+
+def _found(doc):
+    out = []
+    for it in doc.items:
+        if it[0] == "p":
+            out.append(("p", it[1][0], it[1][1], _canon_segs(it[2])))
+        elif it[1] in doc.tables:
+            rows = [[(c["fill"], [p["segs"] for p in c["paras"]]) for c in r["cells"]]
+                    for r in doc.tables[it[1]]["rows"]]
+            out.append(("tbl", _canon_table(rows)))
+        else:
+            out.append(("blk", doc.blocks[it[1]][0]))
+    return out
+
+
+def _show(item):
+    if item[0] == "p":
+        return "".join(s[1] if s[0] == "t" else "{#}" for s in item[3])
+    if item[0] == "tbl":
+        return " / ".join("|".join("".join(s[1] for p in c[1] for s in p if s[0] == "t") for c in r)
+                          for r in item[1])[:120]
+    return f"[{item[1]}]"
+
+
+def verify(original, text, output, lang=None):
+    """Apply ``text`` and check the result.
+
+    Re-reads ``output`` and compares every paragraph (paragraph format, run
+    format, and the bold/italic/sub/superscript of each piece of text), every
+    table (text, formatting and shading of each cell) and every block with
+    what applying the text wrote, and checks that every part of the package
+    other than the main document is unchanged. Returns a dict with ``ok``,
+    ``stats``, ``differences`` and ``changed_parts``.
+    """
+    lang = _lang(lang)
+    _check_format(original)
+    trace = []
+    stats = _docx.apply_text(original, text, output, lang, trace=trace)
+    exp = _written(trace)
+    got = _found(_docx.Doc(output, lang))
+    diffs = []
+    for i, (a, b) in enumerate(zip(exp, got)):
+        if a != b:
+            note = "  (formatting differs)" if _show(a) == _show(b) else ""
+            diffs.append((i + 1, _show(a), _show(b) + note))
+    if len(exp) != len(got):
+        diffs.append((min(len(exp), len(got)) + 1, f"{len(exp)} items", f"{len(got)} items"))
+    with zipfile.ZipFile(original) as zo, zipfile.ZipFile(output) as zn:
+        changed = [n for n in zo.namelist()
+                   if n != "word/document.xml" and (n not in zn.namelist() or zo.read(n) != zn.read(n))]
+    return dict(ok=not diffs and not changed, stats=stats, differences=diffs, changed_parts=changed)
+
+
+def count_tokens(text):
+    """Token count with tiktoken (cl100k) when installed, else an estimate.
+
+    Returns (count, method). Counts are a guide for comparing sizes; each AI
+    model has its own tokenizer.
+    """
+    try:
+        import tiktoken
+        return len(tiktoken.get_encoding("cl100k_base").encode(text)), "tiktoken cl100k"
+    except Exception:
+        return round(len(text) / 3.5), "estimate (chars / 3.5)"
+
+
+def measure(path, lang=None):
+    """Compare the size of the raw XML, the docmolde text and the bare text."""
+    _check_format(path)
+    doc = _docx.Doc(path, _lang(lang))
+    xml = doc.xml.decode("utf-8")
+    sem = _docx.extract_text(doc)
+    plain = "\n".join("".join(x.text or "" for x in p.iter(_docx.W + "t")) for p in doc.body.iter(_docx.W + "p"))
+    xml_n, method = count_tokens(xml)
+    return dict(
+        method=method,
+        xml=xml_n,
+        docmolde=count_tokens(sem)[0],
+        plain=count_tokens(plain)[0],
+        classes=len(doc.classes),
+        blocks=len(doc.blocks),
+        objects=len(doc.atoms),
+        tables=len(doc.tables),
+    )

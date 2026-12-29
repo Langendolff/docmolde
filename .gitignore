@@ -1,0 +1,16 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+dist/
+build/
+*.egg-info/
+
+# Documents are only allowed in examples/ (synthetic, built by examples/build_examples.py).
+*.docx
+*.doc
+*.pptx
+*.xlsx
+*.odt
+*.pdf
+!examples/*.docx
