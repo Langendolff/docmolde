@@ -149,6 +149,25 @@ the file. Credentials come from `ant auth login` (Anthropic's CLI) or
 
 From Python: `docmolde.ai.edit("report.docx", "request", "new.docx")`.
 
+### Inside Claude Code, Claude Desktop and other MCP clients
+
+```bash
+claude mcp add docmolde -- uvx --from 'docmolde[mcp]' docmolde mcp
+```
+
+For Claude Desktop, add this to `claude_desktop_config.json`:
+
+```json
+{"mcpServers": {"docmolde": {"command": "uvx", "args": ["--from", "docmolde[mcp]", "docmolde", "mcp"]}}}
+```
+
+The assistant gets four tools: `extract` (read a document as docmolde text),
+`replace` (change snippets of that text and write a new document, without
+sending the rest again), `apply` (apply a whole edited text) and `measure`.
+`replace` and `apply` check the result, report removed objects and never
+change the original. No API key is needed: the assistant you are talking to
+does the editing. Needs Python 3.11 or newer.
+
 ### With any model
 
 The text is self-describing: give the model the extracted text and your

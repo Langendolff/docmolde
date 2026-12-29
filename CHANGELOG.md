@@ -16,6 +16,9 @@ Added:
 - `docmolde ai` (`docmolde ia`): edit a document from a request with Claude.
   Errors go back to the model until the text applies; warns about removed
   objects. Needs the `ai` extra (`docmolde[ai]`).
+- `docmolde mcp`: an MCP server for AI assistants, with the tools `extract`,
+  `replace`, `apply` and `measure`. Needs the `mcp` extra (`docmolde[mcp]`)
+  and Python 3.11 or newer.
 
 Changed:
 - An unedited document comes back byte for byte identical, XML declaration
@@ -24,7 +27,6 @@ Changed:
 Planned:
 - Footnote, header and footer text.
 - Apply edits as tracked changes.
-- `docmolde mcp`: an MCP server for AI assistants.
 - PowerPoint (.pptx), OpenDocument (.odt) and spreadsheets (.xlsx).
 
 ## [0.1.0] - 2026-12-29

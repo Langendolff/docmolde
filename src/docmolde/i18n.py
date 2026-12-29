@@ -151,6 +151,13 @@ MESSAGES = {
         "en": "tokens: input {inp} (cached {cache}), output {out} | attempts: {n}",
     },
     "ai.wrote": {"pt": "gravado: {path}", "en": "written: {path}"},
+    # docmolde mcp
+    "mcp.python": {"pt": "o servidor MCP precisa do Python 3.11 ou mais novo.",
+                   "en": "the MCP server needs Python 3.11 or newer."},
+    "mcp.missing_sdk": {
+        "pt": "o servidor MCP precisa do pacote mcp: uv tool install 'docmolde[mcp]' (ou pip install 'docmolde[mcp]').",
+        "en": "the MCP server needs the mcp package: uv tool install 'docmolde[mcp]' (or pip install 'docmolde[mcp]').",
+    },
 }
 
 

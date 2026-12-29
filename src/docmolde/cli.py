@@ -1,4 +1,4 @@
-"""Command line: docmolde extract|apply|verify|measure|ai (Portuguese names also work)."""
+"""Command line: docmolde extract|apply|verify|measure|ai|mcp (Portuguese names also work)."""
 import argparse
 import sys
 
@@ -21,6 +21,7 @@ HELP = {
         model="modelo do Claude (padrão: {})", effort="esforço do modelo: low, medium, high, xhigh ou max",
         tries="tentativas quando o texto não aplica (padrão: 3)",
         diff="mostra as linhas alteradas", suffix="-ia",
+        mcp="inicia o servidor MCP para assistentes de IA (precisa de docmolde[mcp])",
         document="documento .docx original",
         text="arquivo de texto (- = entrada/saída padrão)",
         output="documento .docx a gravar",
@@ -43,6 +44,7 @@ HELP = {
         model="Claude model (default: {})", effort="model effort: low, medium, high, xhigh or max",
         tries="attempts when the text does not apply (default: 3)",
         diff="show the changed lines", suffix="-ai",
+        mcp="start the MCP server for AI assistants (needs docmolde[mcp])",
         document="original .docx document",
         text="text file (- = standard input/output)",
         output=".docx document to write",
@@ -105,6 +107,7 @@ def build_parser(lang):
     a.add_argument("--effort", choices=("low", "medium", "high", "xhigh", "max"), help=h["effort"])
     a.add_argument("--tries", type=int, default=3, help=h["tries"])
     a.add_argument("--diff", action="store_true", help=h["diff"])
+    sub.add_parser("mcp", help=h["mcp"])
     return p
 
 
@@ -179,6 +182,9 @@ def main(argv=None):
                 return 1
         elif cmd == "ai":
             return _run_ai(args, lang, h)
+        elif cmd == "mcp":
+            from .mcp_server import build_server
+            build_server().run("stdio")
         elif cmd == "measure":
             for path in args.documents:
                 m = api.measure(path, lang)

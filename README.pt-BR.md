@@ -151,6 +151,25 @@ cobrado nessa conta da API do Claude.
 
 Em Python: `docmolde.ai.edit("relatorio.docx", "pedido", "novo.docx")`.
 
+### Dentro do Claude Code, do Claude Desktop e de outros clientes MCP
+
+```bash
+claude mcp add docmolde -- uvx --from 'docmolde[mcp]' docmolde mcp
+```
+
+No Claude Desktop, acrescente isto ao `claude_desktop_config.json`:
+
+```json
+{"mcpServers": {"docmolde": {"command": "uvx", "args": ["--from", "docmolde[mcp]", "docmolde", "mcp"]}}}
+```
+
+O assistente ganha quatro ferramentas: `extract` (lê o documento como texto
+docmolde), `replace` (troca trechos desse texto e grava um documento novo, sem
+reenviar o resto), `apply` (aplica um texto editado inteiro) e `measure`. O
+`replace` e o `apply` conferem o resultado, avisam sobre objetos removidos e
+nunca alteram o original. Não precisa de chave de API: quem edita é o próprio
+assistente com quem você está conversando. Precisa do Python 3.11 ou mais novo.
+
 ### Com qualquer modelo
 
 O texto se explica sozinho: dê ao modelo o texto extraído e o pedido, e peça o
