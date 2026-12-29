@@ -7,7 +7,7 @@ without losing its formatting.
 from .api import apply, count_tokens, extract, measure, verify
 from .errors import DocmoldeError, TextError, UnsupportedDocument
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 __all__ = [
     "apply", "extract", "verify", "measure", "count_tokens",

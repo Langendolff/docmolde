@@ -4,6 +4,13 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 
 ## [Unreleased]
 
+Planned:
+- Footnote, header and footer text.
+- Apply edits as tracked changes.
+- PowerPoint (.pptx), OpenDocument (.odt) and spreadsheets (.xlsx).
+
+## [0.2.0] - 2026-12-29
+
 Added:
 - Class names describe the formatting (`center-bold`, `10pt`, `just-indent`;
   in Portuguese `centro-negrito`, `justif-recuo`) and stay the same between
@@ -23,11 +30,6 @@ Added:
 Changed:
 - An unedited document comes back byte for byte identical, XML declaration
   included.
-
-Planned:
-- Footnote, header and footer text.
-- Apply edits as tracked changes.
-- PowerPoint (.pptx), OpenDocument (.odt) and spreadsheets (.xlsx).
 
 ## [0.1.0] - 2026-12-29
 
