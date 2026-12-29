@@ -116,7 +116,9 @@ O texto editado é aplicado **sobre o arquivo original**:
   parágrafo e o formato de fonte dominante da classe, mais as marcas de
   negrito, itálico, sobrescrito e subscrito do texto. Um "sem negrito"
   explícito do original é mantido, para o texto não herdar negrito de um
-  estilo.
+  estilo. Num parágrafo editado, as palavras que não mudaram mantêm a
+  própria formatação (uma palavra em vermelho, um tamanho diferente), e a
+  palavra que substitui outra herda a formatação dela.
 - Linhas e células de tabela seguem a mesma lógica; linha nova copia bordas,
   larguras e fontes da vizinha.
 - Só o `word/document.xml` é regravado. Todas as outras partes do arquivo
@@ -151,9 +153,6 @@ servidor MCP estão planejados (veja o [histórico de versões](CHANGELOG.md)).
   blocos fechados.
 - O texto de notas de rodapé, cabeçalhos e rodapés não aparece (só a
   referência `{#n nota}`).
-- Num parágrafo editado, formatação de trecho que não seja negrito, itálico,
-  sobrescrito ou subscrito (cor ou tamanho diferente em poucas palavras) volta
-  ao formato da classe.
 - Títulos novos só entram no sumário depois de atualizá-lo no Word (F9) ou no
   LibreOffice.
 

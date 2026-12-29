@@ -114,6 +114,13 @@ as `[#n table]` followed by one line per row:
 2. Other paragraphs are built from their class's paragraph properties and
    dominant run properties, with the marks applied. If the class's runs had an
    explicit `w:b w:val="0"` (or italic), "not bold" is written explicitly.
+   An edited paragraph is paired with the original it came from (same class,
+   same stretch of the document, similar text). Its words are compared with
+   the original's: unchanged words keep their run properties, replaced words
+   take the properties of what they replace, and inserted words take their
+   neighbours' when both agree and the class's otherwise. If that would make
+   another format the paragraph's most used one, the class's is used
+   throughout.
 3. Objects and blocks are copied from the original wherever they are placed.
 4. The final section properties stay at the end of the body.
 5. Only `word/document.xml` changes; every other part is copied unchanged.

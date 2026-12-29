@@ -113,7 +113,9 @@ The edited text is applied **onto the original file**:
   with everything it had.
 - A new or edited paragraph is rebuilt from its class: the class's paragraph
   format and dominant run format, plus the bold/italic/sub/superscript marks
-  in the text. An explicit "not bold" in the original is kept, so text does
+  in the text. In an edited paragraph, words that did not change keep their
+  own format (a word in red, a different size), and a word that replaces
+  another takes its format. An explicit "not bold" in the original is kept, so text does
   not inherit bold from a style.
 - Table rows and cells are matched the same way; new rows copy their
   neighbour's borders, widths and fonts.
@@ -149,9 +151,6 @@ are planned (see the [changelog](CHANGELOG.md)).
   blocks.
 - Footnote, header and footer text is not exposed (only the `{#n note}`
   reference).
-- In an edited paragraph, formatting of a span other than bold, italic,
-  superscript and subscript (a different colour or size for a few words)
-  falls back to the class format.
 - New headings are not in the table of contents until it is updated in Word
   (F9) or LibreOffice.
 

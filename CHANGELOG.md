@@ -11,13 +11,14 @@ Added:
   still work.
 - Add and remove table columns by editing every row the same way.
 - The legend describes space before and after a paragraph.
+- In an edited paragraph, unchanged words keep their run format (colour,
+  size, font), and replaced words take the format of what they replace.
 
 Changed:
 - An unedited document comes back byte for byte identical, XML declaration
   included.
 
 Planned:
-- Keep run formatting (colour, size) of the unchanged parts of an edited paragraph.
 - Footnote, header and footer text.
 - Apply edits as tracked changes.
 - `docmolde ai`: edit a document from a request with Claude, retrying on errors.

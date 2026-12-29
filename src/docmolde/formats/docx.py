@@ -201,7 +201,7 @@ class Doc:
                     if text:
                         rpr = c.find(W + "rPr")
                         segs.append(("t", text, self._run_flags(rpr)))
-                        runs.append((rpr, len(text)))
+                        runs.append((rpr, len(text), text))
             elif name == "bookmarkStart":
                 if (wattr(c, "name") or "").startswith(("_Toc", "_Ref")):
                     segs.append(("a", self._atom("bookmark", [c], bm_ends.get(wattr(c, "id"))), None))
@@ -224,7 +224,7 @@ class Doc:
         if runs:
             weight = collections.Counter()
             by_ser = {}
-            for rpr, n in runs:
+            for rpr, n, _ in runs:
                 key = ser(strip_rsid(copy.deepcopy(rpr))) if rpr is not None else b""
                 weight[key] += n
                 by_ser.setdefault(key, rpr)
@@ -261,10 +261,10 @@ class Doc:
                     order.append(sig)
                 cl = self.classes[sig]
                 cl["count"] += 1
-                cl["chars"] += sum(n for _, n in runs)
+                cl["chars"] += sum(n for _, n, _ in runs)
                 if not cl["example"]:
                     cl["example"] = "".join(s[1] for s in segs if s[0] == "t").strip()[:35]
-                self.items.append(("p", sig, segs, el))
+                self.items.append(("p", sig, segs, el, runs))
                 if sect is not None:
                     self.items.append(("blk", self._block("section", sect)))
             elif name == "tbl":
@@ -648,8 +648,9 @@ def set_marks(rpr, flags):
         insert_ordered(rpr, va, RPR_ORDER)
 
 
-def build_para(doc, proto_ppr, proto_rpr, segs):
+def build_para(doc, proto_ppr, proto_rpr, segs, char_rprs=None):
     p = etree.Element(W + "p")
+    pos = 0
     if proto_ppr is not None:
         ppr = copy.deepcopy(proto_ppr)
         for tag in ("sectPr", "pPrChange"):
@@ -668,28 +669,126 @@ def build_para(doc, proto_ppr, proto_rpr, segs):
             if bm_end is not None:
                 ends.append(copy.deepcopy(bm_end))
             continue
-        r = etree.SubElement(p, W + "r")
-        rpr = strip_rsid(copy.deepcopy(proto_rpr)) if proto_rpr is not None else etree.Element(W + "rPr")
-        rpr.tag = W + "rPr"
-        set_marks(rpr, s[2])
-        if len(rpr):
-            r.append(rpr)
-        for part in re.split(r"(\n|\t)", s[1]):
-            if part == "\n":
-                etree.SubElement(r, W + "br")
-            elif part == "\t":
-                etree.SubElement(r, W + "tab")
-            elif part:
-                te = etree.SubElement(r, W + "t")
-                te.text = part
-                te.set(XML_SPACE, "preserve")
+        if char_rprs is None:
+            _add_run(p, proto_rpr, s[1], s[2])
+        else:                          # formatting per character, from the original
+            start = pos
+            while pos < start + len(s[1]):
+                end = pos + 1
+                while end < start + len(s[1]) and char_rprs[end] is char_rprs[pos]:
+                    end += 1
+                _add_run(p, char_rprs[pos], s[1][pos - start:end - start], s[2])
+                pos = end
     for e in ends:
         p.append(e)
     return p
 
 
-def build_paragraph(doc, sig, segs):
+def _add_run(p, proto_rpr, text, flags):
+    r = etree.SubElement(p, W + "r")
+    rpr = strip_rsid(copy.deepcopy(proto_rpr)) if proto_rpr is not None else etree.Element(W + "rPr")
+    rpr.tag = W + "rPr"
+    set_marks(rpr, flags)
+    if len(rpr):
+        r.append(rpr)
+    for part in re.split(r"(\n|\t)", text):
+        if part == "\n":
+            etree.SubElement(r, W + "br")
+        elif part == "\t":
+            etree.SubElement(r, W + "tab")
+        elif part:
+            te = etree.SubElement(r, W + "t")
+            te.text = part
+            te.set(XML_SPACE, "preserve")
+
+
+def _rpr_key(rpr):
+    """Run properties without marks, rsids and language: what a class compares."""
+    if rpr is None:
+        return b""
+    rn = strip_rsid(copy.deepcopy(rpr))
+    for tag in MARK_TAGS + ("lang",):
+        for e in rn.findall(W + tag):
+            rn.remove(e)
+    return ser(rn)
+
+
+TOKEN_RE = re.compile(r"\w+|\s+|[^\w\s]")
+
+
+def char_formats(orig_runs, new_text, class_rpr):
+    """The run properties for each character of new_text, carried over from the
+    original paragraph's runs: unchanged words keep theirs, a replacement takes
+    what it replaces, an insertion takes its neighbours' when they agree and the
+    class's otherwise. None when the result would not keep the class's format
+    as its most used one (the paragraph would change class)."""
+    old_rprs = [rpr for rpr, n, _ in orig_runs for _ in range(n)]
+    old_text = "".join(text for _, _, text in orig_runs)
+    if not old_text or len({_rpr_key(r) for r in old_rprs}) < 2:
+        return None                    # one format only: the class's is the same
+    a = TOKEN_RE.findall(old_text)
+    b = TOKEN_RE.findall(new_text)
+    a_pos = [0]
+    for tok in a:
+        a_pos.append(a_pos[-1] + len(tok))
+    b_pos = [0]
+    for tok in b:
+        b_pos.append(b_pos[-1] + len(tok))
+    ops = []
+    for op, a1, a2, b1, b2 in difflib.SequenceMatcher(a=a, b=b, autojunk=False).get_opcodes():
+        c = [op, a_pos[a1], a_pos[a2], b_pos[b1], b_pos[b2]]
+        # a short match between two changes (" ", "de") is a coincidence, not kept text
+        if (op == "equal" and ops and ops[-1][0] != "equal" and c[2] - c[1] < 4
+                and a2 < len(a) and b2 < len(b)):
+            ops[-1] = ["replace", ops[-1][1], c[2], ops[-1][3], c[4]]
+            continue
+        if op != "equal" and ops and ops[-1][0] != "equal":
+            ops[-1] = ["replace", ops[-1][1], c[2], ops[-1][3], c[4]]
+            continue
+        ops.append(c)
+    keys = {}
+    def key(r):
+        k = id(r)
+        if k not in keys:
+            keys[k] = _rpr_key(r)
+        return keys[k]
+    out = [None] * len(new_text)
+    for op, a1, a2, b1, b2 in ops:
+        if op == "equal":
+            out[b1:b2] = old_rprs[a1:a2]
+        elif b2 > b1:
+            if a2 > a1:                # replaced: the most used format of what it replaces
+                weight = collections.Counter(key(r) for r in old_rprs[a1:a2])
+                top = weight.most_common(1)[0][0]
+                pick = next(r for r in old_rprs[a1:a2] if key(r) == top)
+            else:                      # inserted
+                prev = old_rprs[a1 - 1] if a1 > 0 else None
+                nxt = old_rprs[a1] if a1 < len(old_rprs) else None
+                if prev is not None and (nxt is None or key(prev) == key(nxt)):
+                    pick = prev
+                elif prev is None and nxt is not None:
+                    pick = nxt
+                else:
+                    pick = class_rpr
+            out[b1:b2] = [pick] * (b2 - b1)
+    weight = collections.Counter()
+    for r in out:
+        weight[key(r) if r is not None else _rpr_key(class_rpr)] += 1
+    if weight and weight.most_common(1)[0][0] != _rpr_key(class_rpr):
+        return None
+    canon = {}                         # one object per format, so runs merge
+    return [canon.setdefault(key(r), r) if r is not None else class_rpr for r in out]
+
+
+def build_paragraph(doc, sig, segs, original=None):
+    """A paragraph of class sig. With original (an item of doc.items: the
+    paragraph this one is an edit of), unchanged words keep their run format."""
     cl = doc.classes[sig]
+    if original is not None:
+        new_text = "".join(s[1] for s in segs if s[0] == "t")
+        rprs = char_formats(original[4], new_text, cl["rpr"])
+        if rprs is not None:
+            return build_para(doc, cl["ppr"], cl["rpr"], segs, rprs)
     return build_para(doc, cl["ppr"], cl["rpr"], segs)
 
 
@@ -927,6 +1026,43 @@ def build_table(doc, bid, new_rows, stats, trace=None):
     return tbl
 
 
+def _pair_edits(doc, items, used, pending):
+    """Find, for each rebuilt paragraph, the original paragraph it is an edit
+    of: an unused paragraph of the same class, in the same stretch of the
+    document, with similar text. Returns {index in items: item of doc.items}."""
+    if not pending:
+        return {}
+    def key(it):
+        if it[0] == "p":
+            return ("p", it[1], doc.line_for(it[1], it[2]))
+        return ("b", it[1])
+    def plain(segs):
+        return "".join(s[1] for s in segs if s[0] == "t")
+    want = {j for _, _, _, j in pending}
+    orig_keys = [key(it) for it in doc.items]
+    new_keys = [key(it) for it in items]
+    origin = {}
+    for op, i1, i2, j1, j2 in difflib.SequenceMatcher(a=orig_keys, b=new_keys, autojunk=False).get_opcodes():
+        if op != "replace":
+            continue
+        for j in range(j1, j2):
+            if j not in want:
+                continue
+            sig, new = items[j][1], plain(items[j][2])
+            best, score = None, 0.5
+            for k in range(i1, i2):
+                it = doc.items[k]
+                if it[0] != "p" or k in used or it[1] != sig:
+                    continue
+                sm = difflib.SequenceMatcher(None, plain(it[2]), new, autojunk=False)
+                if sm.quick_ratio() >= score and sm.ratio() >= score:
+                    best, score = k, sm.ratio()
+            if best is not None:
+                used.add(best)
+                origin[j] = doc.items[best]
+    return origin
+
+
 def apply_text(original, text, output, lang="en", trace=None):
     """Apply edited text to the original .docx and write the result to output.
 
@@ -936,13 +1072,15 @@ def apply_text(original, text, output, lang="en", trace=None):
     items = parse_text(text, doc)
 
     pool = collections.defaultdict(collections.deque)
-    for it in doc.items:
+    for k, it in enumerate(doc.items):
         if it[0] == "p":
-            pool[(it[1], doc.line_for(it[1], it[2]))].append(it[3])
+            pool[(it[1], doc.line_for(it[1], it[2]))].append(k)
+    used = set()
+    pending = []                       # (position in new_children, sig, segs, position in items)
 
     stats = collections.Counter()
     new_children = []
-    for it in items:
+    for j, it in enumerate(items):
         if it[0] == "blk":
             kind, el = doc.blocks[it[1]]
             if kind == "section" and ln(el) == "sectPr":
@@ -979,20 +1117,26 @@ def apply_text(original, text, output, lang="en", trace=None):
         _, sig, segs = it
         key = (sig, doc.line_for(sig, segs))
         if pool[key]:
-            p = copy.deepcopy(pool[key].popleft())
+            k = pool[key].popleft()
+            used.add(k)
+            p = copy.deepcopy(doc.items[k][3])
             ppr = p.find(W + "pPr")
             if ppr is not None:
                 for e in ppr.findall(W + "sectPr"):
                     ppr.remove(e)
             stats["paragraphs_kept"] += 1
         else:
-            p = build_paragraph(doc, sig, segs)
+            p = None
+            pending.append((len(new_children), sig, segs, j))
             stats["paragraphs_rebuilt"] += 1
         if trace is not None:
             trace.append(("p", sig[0], sig[1], segs))
         new_children.append(p)
 
     stats["paragraphs_removed"] = sum(len(q) for q in pool.values())
+    origin = _pair_edits(doc, items, used, pending)
+    for pos, sig, segs, j in pending:
+        new_children[pos] = build_paragraph(doc, sig, segs, origin.get(j))
     body = doc.body
     for c in list(body):
         body.remove(c)
