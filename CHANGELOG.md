@@ -14,7 +14,7 @@ Planned:
 - `docmolde mcp`: an MCP server for AI assistants.
 - PowerPoint (.pptx), OpenDocument (.odt) and spreadsheets (.xlsx).
 
-## [0.1.0] - unreleased
+## [0.1.0] - 2026-12-29
 
 First public version.
 
