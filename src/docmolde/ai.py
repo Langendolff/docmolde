@@ -34,8 +34,8 @@ invent new numbers.
 (header1, footer1, note1...); the lines up to the next [@...] are its text. \
 Keep every [@...] line, and keep objects and blocks in their own part.
 - Lines starting with | after [#n table] are table rows. Every row has the \
-same number of cells; \\p separates paragraphs inside a cell and {shade} (or \
-{fundo}) shades a cell.
+same number of cells; \\p separates paragraphs inside a cell and {shade} \
+shades a cell.
 
 Rules:
 - Return the WHOLE document, from the first line to the last, and nothing \

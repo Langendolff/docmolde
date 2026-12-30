@@ -51,8 +51,10 @@ docmolde measure report.docx                       # compare sizes
 ```
 
 Commands also have Portuguese names (`extrair`, `aplicar`, `verificar`,
-`medir`). `--lang pt|en` sets the language of the legend and messages; the
-default follows your system language (or `DOCMOLDE_LANG`).
+`medir`). `--lang pt|en` sets the language of the legend, class descriptions
+and messages; the default follows your system language (or `DOCMOLDE_LANG`).
+The syntax of the text is in English either way, so a document always gives
+the same text.
 
 From Python:
 
@@ -102,7 +104,7 @@ Water is H~2~O and 10^3^ is a thousand; **bold** and *italic* words.
   can be edited, added (they copy the format of the row next to them) or
   deleted, and columns can be added or removed by changing every row the
   same way (merged title rows stretch to fit). In a cell, `\p` starts a new
-  paragraph, `\|` is a literal bar, and `{shade}` (or `{fundo}`) shades the
+  paragraph, `\|` is a literal bar, and `{shade}` shades the
   cell, for example to mark a month in a schedule.
 - `[@header1]`, `[@footer1]`, `[@note1]`, `[@endnote1]`: after the body,
   the text of each header, footer and note, in the same format. A part left

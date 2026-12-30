@@ -6,12 +6,16 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 
 Added:
 - Footnote, endnote, header and footer text, in sections after the body:
-  `[@note1]`, `[@endnote1]`, `[@header1]`, `[@footer1]` (in Portuguese
-  `[@nota1]`, `[@notafim1]`, `[@cabecalho1]`, `[@rodape1]`). A part left out
+  `[@note1]`, `[@endnote1]`, `[@header1]`, `[@footer1]`. A part left out
   of the edited text stays as it was. Note references show their note:
   `{#3 note @note1}`. `verify` checks these parts too.
 
 Changed:
+- The syntax of the text is in English in every language: class names
+  (`center-bold`, `body`, `empty`), `{shade}`, object and block labels. A
+  document now gives the same text whatever `--lang` is; the language changes
+  only the legend, the class descriptions and the messages. The Portuguese
+  names of 0.2 (`[centro-negrito]`, `[corpo]`, `{fundo}`) are still accepted.
 - A run with something docmolde does not know (a positional tab, a page
   number in a header) is kept whole as an object; before, it was dropped when
   its paragraph was rebuilt.

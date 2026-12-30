@@ -30,7 +30,7 @@ def test_extract_lists_the_parts(report):
     assert "\n[@note1]\n[FootnoteText] {#9 note number} A footnote.\n" in text
     assert "It cites a source{#3 note @note1}" in text
     pt = docmolde.extract(report, lang="pt")
-    assert "[@cabecalho1 seções 1, 2]" in pt and "[@nota1]" in pt and "{#3 nota @nota1}" in pt
+    assert "[@header1 sections 1, 2]" in pt and "[@note1]" in pt and "{#3 note @note1}" in pt
 
 
 def test_edit_header_rewrites_only_the_header(report, out):
@@ -76,7 +76,7 @@ def test_unchanged_text_gives_identical_parts(report, out):
             assert a.read(name) == b.read(name), name
 
 
-def test_names_work_in_either_language(report, out):
+def test_portuguese_names_apply(report, out):
     text = docmolde.extract(report, lang="en")
     text = edit(text, "[@note1]", "[@nota1]")
     text = edit(text, "} A footnote.", "} Uma nota.")

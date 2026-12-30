@@ -3,57 +3,57 @@
 % {#n} = objeto no texto (imagem, nota, campo, link): pode mover ou apagar, não editar.
 % [#n ...] = bloco preservado (sumário, quebra de seção, tabela mesclada): pode mover ou apagar.
 % [tag xN] = N parágrafos vazios. Linhas com % são ignoradas.
-% Tabela editável: [#n tabela] e, abaixo, uma linha "| célula | célula |" por linha da
+% Tabela editável: [#n table] e, abaixo, uma linha "| célula | célula |" por linha da
 %   tabela. Linhas podem ser editadas, criadas (herdam o formato da vizinha) ou apagadas;
 %   o número de colunas é fixo. Na célula: \p = novo parágrafo, \| = barra,
-%   {fundo} = célula sombreada (ex.: mês marcado num cronograma).
+%   {shade} = célula sombreada (ex.: mês marcado num cronograma).
 % [@nome ...] = começo de um cabeçalho, rodapé ou nota; as linhas até o próximo [@...]
-%   são o texto dele. Sem a linha [@nome], a parte fica como está. {#n nota @nota1} = nota 1.
+%   são o texto dele. Sem a linha [@nome], a parte fica como está. {#n note @note1} = nota 1.
 % Classes:
-%   centro-negrito: centralizado, negrito — ex.: "FEDERAL UNIVERSITY OF EXAMPLE"
-%   vazio: padrão do documento — (só linhas vazias)
-%   centro: centralizado — ex.: "Sample City, 2026"
+%   center-bold: centralizado, negrito — ex.: "FEDERAL UNIVERSITY OF EXAMPLE"
+%   empty: padrão do documento — (só linhas vazias)
+%   center: centralizado — ex.: "Sample City, 2026"
 %   Heading1: estilo heading 1 — ex.: "1 INTRODUCTION"
-%   corpo: justificado, recuo 1ª linha 1,25 cm — ex.: "This report is a synthetic document"
+%   body: justificado, recuo 1ª linha 1,25 cm — ex.: "This report is a synthetic document"
 %   10pt: 10 pt — ex.: "Table 1 – Schedule"
-%   centro-vazio: centralizado — (só linhas vazias)
+%   center-empty: centralizado — (só linhas vazias)
 %   normal: padrão do documento — ex.: "Page"
-%   Header-direita: estilo header, à direita — ex.: "Sample report"
-%   Header-centro-vazio: estilo header, centralizado — (só linhas vazias)
+%   Header-right: estilo header, à direita — ex.: "Sample report"
+%   Header-center-empty: estilo header, centralizado — (só linhas vazias)
 %   FootnoteText: estilo footnote text — ex.: "A footnote."
 %
 
-[centro-negrito] FEDERAL UNIVERSITY OF EXAMPLE
-[centro-negrito] TECHNICAL COLLEGE
-[vazio x3]
-[centro-negrito] A SAMPLE REPORT FOR DOCMOLDE
-[vazio x2]
-[centro] Sample City, 2026
-[vazio] {#1 quebra de página}
-[centro-negrito] CONTENTS
-[#1 sumário automático]
-[#2 quebra de seção]
-[Heading1] {#2 marca}1 INTRODUCTION
+[center-bold] FEDERAL UNIVERSITY OF EXAMPLE
+[center-bold] TECHNICAL COLLEGE
+[empty x3]
+[center-bold] A SAMPLE REPORT FOR DOCMOLDE
+[empty x2]
+[center] Sample City, 2026
+[empty] {#1 page break}
+[center-bold] CONTENTS
+[#1 table of contents]
+[#2 section break]
+[Heading1] {#2 bookmark}1 INTRODUCTION
 This report is a synthetic document used to test docmolde.
-It cites a source{#3 nota @nota1} and links to {#4 link:"an example site"}.
+It cites a source{#3 note @note1} and links to {#4 link:"an example site"}.
 Water is H~2~O and 10^3^ is a thousand; **bold** and *italic* words.
-[Heading1] {#5 marca}2 RESULTS
+[Heading1] {#5 bookmark}2 RESULTS
 Table 1 shows the schedule.
 [10pt] Table 1 – Schedule
-[#3 tabela]
+[#3 table]
 | Task | Jan | Feb | Mar |
-| Write | {fundo} |  |  |
-| Review |  | {fundo} |  |
+| Write | {shade} |  |  |
+| Review |  | {shade} |  |
 [10pt] Source: the author, 2026.
-[centro-vazio] {#6 imagem}
+[center-empty] {#6 picture}
 The picture above is a placeholder.
-[normal] Page {#7 campo}
+[normal] Page {#7 field}
 
-[@cabecalho1 seções 1, 2]
-[Header-direita] Sample report
+[@header1 sections 1, 2]
+[Header-right] Sample report
 
-[@rodape1 seções 1, 2]
-[Header-centro-vazio] {#8 campo}
+[@footer1 sections 1, 2]
+[Header-center-empty] {#8 field}
 
-[@nota1]
-[FootnoteText] {#9 número da nota} A footnote.
+[@note1]
+[FootnoteText] {#9 note number} A footnote.

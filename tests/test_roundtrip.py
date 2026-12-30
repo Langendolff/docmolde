@@ -47,14 +47,31 @@ def test_legend_and_classes_are_described(report):
     pt = docmolde.extract(report, lang="pt")
     en = docmolde.extract(report, lang="en")
     assert "centralizado, negrito" in pt and "centered, bold" in en
-    assert "{fundo}" in pt and "{shade}" in en
+    assert "{fundo}" not in pt and "{shade}" in pt and "{shade}" in en
     assert "\nThis report is a synthetic document used to test docmolde.\n" in pt
 
 
 def test_class_names_come_from_formatting(report):
     en = docmolde.extract(report, lang="en")
-    pt = docmolde.extract(report, lang="pt")
     for name in ("[center-bold] FEDERAL", "[empty x3]", "[center] Sample City", "[10pt] Table 1"):
         assert name in en
-    for name in ("[centro-negrito] FEDERAL", "[vazio x3]", "[centro] Sample City", "[10pt] Table 1"):
-        assert name in pt
+
+
+def test_syntax_is_english_in_either_language(report):
+    """Only the legend and descriptions change with the language."""
+    strip = lambda s: [line for line in s.splitlines() if not line.startswith("%")]
+    pt = docmolde.extract(report, lang="pt")
+    assert strip(pt) == strip(docmolde.extract(report, lang="en"))
+    assert "%   center-bold: centralizado, negrito" in pt
+
+
+def test_portuguese_names_still_apply(report, out):
+    text = docmolde.extract(report, lang="en")
+    for a, b in (("[center-bold] FEDERAL", "[centro-negrito] FEDERAL"), ("[empty x3]", "[vazio x3]"),
+                 ("| Write | {shade} |", "| Write | {fundo} |"), ("[@note1]", "[@nota1]"),
+                 ("[@header1 sections 1, 2]", "[@cabecalho1 seções 1, 2]")):
+        assert text.count(a) == 1, a
+        text = text.replace(a, b)
+    r = docmolde.verify(report, text, out, lang="en")
+    assert r["ok"], r["differences"]
+    assert c14n(out) == c14n(report)

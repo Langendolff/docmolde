@@ -1,9 +1,10 @@
 # The docmolde text format (version 1)
 
 This is the reference for the text that `docmolde extract` writes and
-`docmolde apply` reads. It is the same in every language: `--lang` changes
-only the legend, class descriptions and labels, never the syntax, and text
-written in one language applies with either setting.
+`docmolde apply` reads. Its syntax is in English in every language: `--lang`
+changes only the legend and the class descriptions (the `%` lines) and the
+messages. The Portuguese names that docmolde 0.2 wrote (`[corpo]`,
+`[centro-negrito]`, `{fundo}`, `[@nota1]`) are still accepted.
 
 ## Lines
 
@@ -27,7 +28,7 @@ section properties and tracked changes), the same dominant run properties
 alignment and language) and the same base bold and italic.
 
 - The class with the most characters is the **body** class. Its paragraphs
-  have no tag. It also answers to `[body]` and `[corpo]`.
+  have no tag. It also answers to `[body]`.
 - Other classes are named after their formatting, so a name stays the same as
   long as the formatting does:
   - a class with a paragraph style starts with the style id (`Heading1`);
@@ -38,12 +39,9 @@ alignment and language) and the same base bold and italic.
     added: line spacing (`ls1.5`), space before or after in points
     (`before12`, `after3`) and the font;
   - if they are still alike, they are numbered (`normal-1`, `normal-2`).
-- In Portuguese the words are `centro`, `justif`, `direita`, `esq`, `recuo`,
-  `pendente`, `margem`, `lista`, `negrito`, `italico`, `maiusc`, `vazio`,
-  `ent1,5`, `antes12`, `depois3`.
-
-Names in either language are accepted, and so are the names docmolde 0.1
-used (`p1`, `p2`... in order of appearance; `Heading1.2`).
+The Portuguese names of docmolde 0.2 (`centro-negrito`, `justif-recuo`,
+`vazio`, `corpo`) are accepted, and so are the names docmolde 0.1 used (`p1`,
+`p2`... in order of appearance; `Heading1.2`).
 
 ## Inline marks
 
@@ -96,9 +94,9 @@ same format as the body (classes, marks, objects, blocks, tables).
 ```
 
 - Names: `header1`, `footer1`… in the order the sections use them;
-  `note<id>` and `endnote<id>` use the note's id in the file. In Portuguese
-  they are `cabecalho1`, `rodape1`, `nota1`, `notafim1`; either language
-  works. What follows the name (which sections use the header, and on which
+  `note<id>` and `endnote<id>` use the note's id in the file. The Portuguese
+  names `cabecalho1`, `rodape1`, `nota1` and `notafim1` are also accepted.
+  What follows the name (which sections use the header, and on which
   pages) is for reading only.
 - A part whose `[@name]` line is missing stays as it was, so a text with
   only the body edits only the body. A part written with no lines keeps one
@@ -123,7 +121,7 @@ as `[#n table]` followed by one line per row:
   ignored. A horizontally merged cell is one cell.
 - In a cell, `\p` separates paragraphs and `\|` is a literal bar. Marks work
   as in paragraphs, relative to the formatting of the cell's own paragraph.
-- `{shade}` (or `{fundo}`) at the start of a cell means the cell's shading
+- `{shade}` at the start of a cell means the cell's shading
   differs from most cells of its row: on a row without shading, the cell takes
   the table's most used highlight colour; on a shaded row, the cell loses its
   shading.

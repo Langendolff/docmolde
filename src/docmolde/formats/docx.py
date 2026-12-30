@@ -58,6 +58,11 @@ ATOM_ELEMENTS = {
     "del": "change", "smartTag": "text", "customXml": "text",
 }
 LABELLED_KINDS = ("link", "text", "change")
+# The syntax of the text (class and part names, {shade}, object and block
+# labels) is in English whatever the language; the legend, the class
+# descriptions and the messages follow the language. Portuguese names are
+# still accepted when text is applied.
+SYNTAX = "en"
 IGNORED = {"proofErr", "permStart", "permEnd", "commentRangeStart",
            "commentRangeEnd", "lastRenderedPageBreak", "moveFromRangeStart",
            "moveFromRangeEnd", "moveToRangeStart", "moveToRangeEnd"}
@@ -171,7 +176,7 @@ class Doc:
                 self.files[name] = (data, etree.fromstring(data))
             return self.files.get(name, (None, None))[1]
 
-        k = 0 if self.lang == "pt" else 1
+        k = 1                          # names in English (SYNTAX)
         parts, seen, count = [], {}, collections.Counter()
         sects = [e for e in self.root.iter(W + "sectPr")]
         for si, sect in enumerate(sects, 1):
@@ -205,7 +210,7 @@ class Doc:
                                   n=int(wattr(el, "id")), file=name, root=root, container=el,
                                   where=[], items=[]))
         self.part_by_key = {}
-        for part in parts:             # the key in either language works
+        for part in parts:             # Portuguese names also work
             self.part_by_key[part["key"]] = part
             self.part_by_key[PART_NAMES[part["kind"]][1 - k] + str(part["n"])] = part
         return parts
@@ -215,8 +220,8 @@ class Doc:
         groups = {}
         for si, page in part["where"]:
             groups.setdefault(page, []).append(str(si))
-        where = "; ".join(t("part.sections" if len(ns) > 1 else "part.section", self.lang,
-                            n=", ".join(ns), page=t("part." + page, self.lang))
+        where = "; ".join(t("part.sections" if len(ns) > 1 else "part.section", SYNTAX,
+                            n=", ".join(ns), page=t("part." + page, SYNTAX))
                           for page, ns in groups.items())
         return f"[@{part['key']}" + (f" {where}" if where else "") + "]"
 
@@ -484,12 +489,11 @@ class Doc:
         default = max(text_classes or order,
                       key=lambda s: (self.classes[s]["body_chars"], self.classes[s]["chars"])) if order else None
         names = {lang: self._names_in(order, default, lang) for lang in ("pt", "en")}
-        cur = self.lang if self.lang in names else "en"
-        other = "en" if cur == "pt" else "pt"
+        cur, other = SYNTAX, "pt"
         for sig in order:
             self.classes[sig]["name"] = names[cur][sig]
         self.by_name = {names[cur][s]: s for s in order}
-        for s in order:                # the other language's names also work
+        for s in order:                # Portuguese names also work
             self.by_name.setdefault(names[other][s], s)
         legacy, n = set(), 1           # names used by docmolde 0.1 (order of appearance)
         for sig in order:
@@ -530,7 +534,7 @@ class Doc:
         return bool(rows)
 
     def _analyze_table(self, tbl):
-        shade = SHADE_BY_LANG.get(self.lang, "{shade}")
+        shade = SHADE_BY_LANG[SYNTAX]
         rows, marked_count, shd_el = [], collections.Counter(), {}
         for tr in tbl.findall(W + "tr"):
             cells = []
@@ -619,7 +623,7 @@ class Doc:
         return ", ".join(d) + ex
 
     def describe_block(self, bid):
-        lang = self.lang
+        lang = SYNTAX
         kind, el = self.blocks[bid]
         if kind == "table":
             if bid in self.tables:
@@ -637,11 +641,11 @@ class Doc:
 
     def atom_label(self, aid):
         kind, elems, _ = self.atoms[aid]
-        name = t("kind." + kind, self.lang)
+        name = t("kind." + kind, SYNTAX)
         if kind == "note":
             ref = next((e for x in elems for e in x.iter(W + "footnoteReference", W + "endnoteReference")), None)
             if ref is not None:
-                k = 0 if self.lang == "pt" else 1
+                k = 1
                 pk = "note" if ln(ref) == "footnoteReference" else "endnote"
                 return f"{{#{aid} {name} @{PART_NAMES[pk][k]}{wattr(ref, 'id')}}}"
         if kind in LABELLED_KINDS:

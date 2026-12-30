@@ -51,8 +51,10 @@ docmolde medir     relatorio.docx                           # compara tamanhos
 ```
 
 Os comandos também têm nomes em inglês (`extract`, `apply`, `verify`,
-`measure`). `--lang pt|en` escolhe o idioma da legenda e das mensagens; o
-padrão segue o idioma do sistema (ou a variável `DOCMOLDE_LANG`).
+`measure`). `--lang pt|en` escolhe o idioma da legenda, das descrições das
+classes e das mensagens; o padrão segue o idioma do sistema (ou a variável
+`DOCMOLDE_LANG`). A sintaxe do texto fica em inglês nos dois casos, então um
+documento sempre gera o mesmo texto.
 
 Em Python:
 
@@ -67,27 +69,27 @@ docmolde.apply("relatorio.docx", texto, "novo.docx", lang="pt")
 ## O formato do texto
 
 ```
-%   centro-negrito: centralizado, negrito — ex.: "UNIVERSIDADE FEDERAL DE EXEMPLO"
+%   center-bold: centralizado, negrito — ex.: "UNIVERSIDADE FEDERAL DE EXEMPLO"
 %   Heading1: estilo heading 1 — ex.: "1 INTRODUÇÃO"
-%   corpo: justificado, recuo 1ª linha 1,25 cm — ex.: "Este relatório apresenta"
+%   body: justificado, recuo 1ª linha 1,25 cm — ex.: "Este relatório apresenta"
 %
-[centro-negrito] UNIVERSIDADE FEDERAL DE EXEMPLO
-[vazio x3]
-[Heading1] {#2 marca}1 INTRODUÇÃO
-Cita uma fonte{#3 nota @nota1} e aponta para {#4 link:"um site"}.
+[center-bold] UNIVERSIDADE FEDERAL DE EXEMPLO
+[empty x3]
+[Heading1] {#2 bookmark}1 INTRODUÇÃO
+Cita uma fonte{#3 note @note1} e aponta para {#4 link:"um site"}.
 A água é H~2~O e 10^3^ é mil; palavras em **negrito** e *itálico*.
-[#3 tabela]
+[#3 table]
 | Atividade | Mar. | Abr. | Mai. |
-| Redação | {fundo} |  |  |
+| Redação | {shade} |  |  |
 
-[@cabecalho1 seções 1, 2]
-[Header-direita] Relatório de exemplo
+[@header1 sections 1, 2]
+[Header-right] Relatório de exemplo
 
-[@nota1]
-[FootnoteText] {#9 número da nota} Uma nota de rodapé.
+[@note1]
+[FootnoteText] {#9 note number} Uma nota de rodapé.
 ```
 
-- **Uma linha por parágrafo.** `[centro-negrito]`, `[Heading1]`: a **classe** do
+- **Uma linha por parágrafo.** `[center-bold]`, `[Heading1]`: a **classe** do
   parágrafo, um grupo de parágrafos com a mesma formatação (estilo *e*
   formatação direta, porque modelos reais, como os da ABNT, quase sempre são
   formatados à mão). A classe mais usada é o corpo e não leva tag. A legenda no
@@ -99,17 +101,17 @@ A água é H~2~O e 10^3^ é mil; palavras em **negrito** e *itálico*.
   link, marcador do sumário). Pode ser movido ou apagado, não editado.
 - `[#n ...]`: bloco preservado (sumário, quebra de seção, tabela com células
   mescladas na vertical). Pode ser movido ou apagado.
-- `[#n tabela]` seguido de linhas `| célula | célula |`: tabela editável.
+- `[#n table]` seguido de linhas `| célula | célula |`: tabela editável.
   Linhas podem ser editadas, criadas (copiam o formato da linha vizinha) ou
   apagadas, e dá para criar ou remover colunas mudando todas as linhas do
   mesmo jeito (linhas de título mescladas se ajustam). Na célula, `\p` começa outro
-  parágrafo, `\|` é uma barra literal e `{fundo}` (ou `{shade}`) sombreia a
+  parágrafo, `\|` é uma barra literal e `{shade}` sombreia a
   célula, por exemplo para marcar um mês num cronograma.
-- `[@cabecalho1]`, `[@rodape1]`, `[@nota1]`, `[@notafim1]`: depois do corpo,
+- `[@header1]`, `[@footer1]`, `[@note1]`, `[@endnote1]`: depois do corpo,
   o texto de cada cabeçalho, rodapé e nota, no mesmo formato. Uma parte que
-  fica de fora do texto editado não muda. `{#3 nota @nota1}` é a referência
+  fica de fora do texto editado não muda. `{#3 note @note1}` é a referência
   à nota 1.
-- `[vazio x3]`: três parágrafos vazios. Linhas que começam com `%` são ignoradas.
+- `[empty x3]`: três parágrafos vazios. Linhas que começam com `%` são ignoradas.
 - Escape `\ * ^ ~ { |` com barra invertida; um parágrafo de corpo que começa
   com `[` é escrito `\[`.
 

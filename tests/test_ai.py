@@ -115,7 +115,7 @@ def test_cli(report, tmp_path, monkeypatch, capsys):
     code = main(["--lang", "pt", "ia", report, "Troque o título", "--diff"])
     printed = capsys.readouterr()
     assert code == 0
-    assert "+[centro-negrito] A REPORT WRITTEN BY AN AI" in printed.out
+    assert "+[center-bold] A REPORT WRITTEN BY AN AI" in printed.out
     assert "-ia.docx" in printed.out and "tentativas: 1" in printed.out
     assert "Claude está editando (tentativa 1)" in printed.err
 

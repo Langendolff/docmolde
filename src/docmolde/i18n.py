@@ -2,8 +2,8 @@
 
 The language changes only what people and AIs read: the legend at the top of
 the extracted text, class descriptions and error messages. The syntax of the
-text is the same in both languages, and text written in one language applies
-with either setting.
+text (class and part names, {shade}, object labels) is always in English;
+Portuguese names from docmolde 0.2 are still accepted.
 """
 import locale
 import os
@@ -33,7 +33,7 @@ MESSAGES = {
         "en": "[tag xN] = N empty paragraphs. Lines starting with % are ignored.",
     },
     "legend.table1": {
-        "pt": "Tabela editável: [#n tabela] e, abaixo, uma linha \"| célula | célula |\" por linha da",
+        "pt": "Tabela editável: [#n table] e, abaixo, uma linha \"| célula | célula |\" por linha da",
         "en": "Editable table: [#n table] followed by one line \"| cell | cell |\" per table",
     },
     "legend.table2": {
@@ -45,7 +45,7 @@ MESSAGES = {
         "en": "  the number of columns is fixed. In a cell: \\p = new paragraph, \\| = a bar,",
     },
     "legend.table4": {
-        "pt": "  {fundo} = célula sombreada (ex.: mês marcado num cronograma).",
+        "pt": "  {shade} = célula sombreada (ex.: mês marcado num cronograma).",
         "en": "  {shade} = shaded cell (e.g. a month marked in a schedule).",
     },
     "legend.parts1": {
@@ -53,7 +53,7 @@ MESSAGES = {
         "en": "[@name ...] = start of a header, footer or note; the lines up to the next [@...]",
     },
     "legend.parts2": {
-        "pt": "  são o texto dele. Sem a linha [@nome], a parte fica como está. {#n nota @nota1} = nota 1.",
+        "pt": "  são o texto dele. Sem a linha [@nome], a parte fica como está. {#n note @note1} = nota 1.",
         "en": "  are its text. Without the [@name] line, that part stays as it is. {#n note @note1} = note 1.",
     },
     "legend.classes": {"pt": "Classes:", "en": "Classes:"},
