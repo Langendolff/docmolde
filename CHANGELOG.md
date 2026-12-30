@@ -4,12 +4,16 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 
 ## [Unreleased]
 
+Planned:
+- PowerPoint (.pptx), OpenDocument (.odt) and spreadsheets (.xlsx).
+
+## [0.3.0] - 2026-12-30
+
 Added:
 - Footnote, endnote, header and footer text, in sections after the body:
   `[@note1]`, `[@endnote1]`, `[@header1]`, `[@footer1]`. A part left out
   of the edited text stays as it was. Note references show their note:
   `{#3 note @note1}`. `verify` checks these parts too.
-
 - `--track` (and `--author`) on `apply`, `verify` and `ai`, `track=True` in
   Python and in the MCP tools: write the edits as Word tracked changes. Edited
   paragraphs are compared word by word; formatting changes, new and deleted
@@ -31,9 +35,6 @@ Changed:
 Fixed:
 - A row added after edited rows copied the row before the edited stretch
   (often the bold header) instead of the row above it.
-
-Planned:
-- PowerPoint (.pptx), OpenDocument (.odt) and spreadsheets (.xlsx).
 
 ## [0.2.0] - 2026-12-29
 
