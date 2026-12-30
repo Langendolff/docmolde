@@ -333,6 +333,8 @@ class Doc:
             for tag in MARK_TAGS + ("lang",):
                 for e in rn.findall(W + tag):
                     rn.remove(e)
+            if not len(rn) and not rn.attrib:
+                rn = None              # only marks: the same as no run properties
         sig = (ser(pn), ser(rn), flags[0], flags[1], not runs)
         return sig, ppr, base_rpr, (flags[0], flags[1], None)
 

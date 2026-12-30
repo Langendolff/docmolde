@@ -204,6 +204,29 @@ sending the rest again), `apply` (apply a whole edited text) and `measure`.
 change the original. No API key is needed: the assistant you are talking to
 does the editing. Needs Python 3.11 or newer.
 
+### In AI chats in the browser (a skill)
+
+Web chats cannot run docmolde from your computer, so docmolde also comes as a
+**skill**: a zip with instructions for the AI and docmolde's code inside. The
+AI runs it in the chat's own code environment, on the .docx you attach, and
+gives you the edited file to download. It reads the same compact text as the
+MCP server, so it saves the same tokens, and your document stays in the chat.
+
+Download `docmolde-skill.zip` from the
+[latest release](https://github.com/Langendolff/docmolde/releases/latest)
+(or build it with `python skill/build_skill.py`).
+
+- **claude.ai**: turn on code execution, then upload the zip as a skill in
+  Settings (Capabilities, Skills). Attach a .docx and ask for the change.
+- **Other chats that run Python on uploaded files** (ChatGPT and others):
+  attach the zip and the .docx and write: *"Unzip docmolde-skill.zip and
+  follow docmolde/SKILL.md to edit my document: ..."*. It needs Python 3.10+
+  and `lxml`, which these environments usually have. This has not been
+  tested on every platform yet.
+
+Use the MCP server when the AI runs on your computer, and the skill in the
+browser.
+
 ### With any model
 
 The text is self-describing: give the model the extracted text and your
@@ -230,6 +253,10 @@ the model and ask for a corrected text.
   (F9) or LibreOffice.
 
 ## Develop
+
+The skill lives in [skill/](skill/): `SKILL.md` (the instructions),
+`scripts/`, `evals/` (test cases) and `build_skill.py`, which bundles the
+package into `dist/docmolde-skill.zip`. Each release attaches the zip.
 
 ```bash
 git clone https://github.com/Langendolff/docmolde && cd docmolde

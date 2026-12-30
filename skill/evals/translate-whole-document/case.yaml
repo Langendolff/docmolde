@@ -1,0 +1,7 @@
+schema_version: "1.1"
+name: translate-whole-document
+expected_outcome: |
+  The edited .docx is written next to the original, verify reports OK, the
+  requested changes are there and everything else keeps its formatting.
+context:
+  scaffold_script: place-files.sh

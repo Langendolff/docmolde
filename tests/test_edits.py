@@ -128,3 +128,10 @@ def test_portuguese_names_work_in_english_mode(report, out):
     text = edit(text, "Table 1 shows the schedule.", "[corpo] Table 1 shows the plan.")
     r = docmolde.verify(report, text, out, lang="en")
     assert r["ok"], r["differences"]
+
+
+def test_paragraph_written_mostly_in_italic(report, out):
+    """Its most used run is italic: the class must still read back the same."""
+    text = docmolde.extract(report, lang="en")
+    text = edit(text, "used to test docmolde.", "used to test *a very long title written in italics, long enough to be most of the paragraph*.")
+    check(report, text, out)

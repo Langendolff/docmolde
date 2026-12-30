@@ -41,8 +41,8 @@ MESSAGES = {
         "en": "  row. Rows can be edited, added (they copy the format of the row next to them) or deleted;",
     },
     "legend.table3": {
-        "pt": "  o número de colunas é fixo. Na célula: \\p = novo parágrafo, \\| = barra,",
-        "en": "  the number of columns is fixed. In a cell: \\p = new paragraph, \\| = a bar,",
+        "pt": "  toda linha tem o mesmo número de células. Na célula: \\p = novo parágrafo, \\| = barra,",
+        "en": "  every row has the same number of cells. In a cell: \\p = new paragraph, \\| = a bar,",
     },
     "legend.table4": {
         "pt": "  {shade} = célula sombreada (ex.: mês marcado num cronograma).",

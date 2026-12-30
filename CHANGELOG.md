@@ -4,6 +4,19 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 
 ## [Unreleased]
 
+Added:
+- A skill for AI chats in the browser (claude.ai, and any chat that runs
+  Python on uploaded files): `docmolde-skill.zip`, with the instructions and
+  docmolde's code inside, attached to each release. Build it with
+  `python skill/build_skill.py`.
+
+Fixed:
+- A paragraph whose text was mostly bold or italic, in a class that is not,
+  was read back as another class, so `verify` reported a formatting
+  difference.
+- The legend said a table's number of columns is fixed; columns can be added
+  and removed since 0.2.
+
 Planned:
 - PowerPoint (.pptx), OpenDocument (.odt) and spreadsheets (.xlsx).
 
