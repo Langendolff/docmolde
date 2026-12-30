@@ -64,22 +64,18 @@ def _written(trace):
 
 
 def _found(doc):
-    out = []
-    for it in doc.items:
-        if it[0] == "p":
-            out.append(("p", it[1][0], it[1][1], _canon_segs(it[2])))
-        elif it[1] in doc.tables:
-            rows = [[(c["fill"], [p["segs"] for p in c["paras"]]) for c in r["cells"]]
-                    for r in doc.tables[it[1]]["rows"]]
-            out.append(("tbl", _canon_table(rows)))
-        else:
-            out.append(("blk", doc.blocks[it[1]][0]))
+    out = _written(_docx.trace_items(doc, doc.items))
+    for part in doc.parts:
+        out.append(("part", part["key"]))
+        out += _written(_docx.trace_items(doc, part["items"]))
     return out
 
 
 def _show(item):
     if item[0] == "p":
         return "".join(s[1] if s[0] == "t" else "{#}" for s in item[3])
+    if item[0] == "part":
+        return f"[@{item[1]}]"
     if item[0] == "tbl":
         return " / ".join("|".join("".join(s[1] for p in c[1] for s in p if s[0] == "t") for c in r)
                           for r in item[1])[:120]
@@ -93,7 +89,7 @@ def verify(original, text, output, lang=None):
     format, and the bold/italic/sub/superscript of each piece of text), every
     table (text, formatting and shading of each cell) and every block with
     what applying the text wrote, and checks that every part of the package
-    other than the main document is unchanged. Returns a dict with ``ok``,
+    other than the main document, headers, footers and notes is unchanged. Returns a dict with ``ok``,
     ``stats``, ``differences`` and ``changed_parts``.
     """
     lang = _lang(lang)
@@ -101,7 +97,8 @@ def verify(original, text, output, lang=None):
     trace = []
     stats = _docx.apply_text(original, text, output, lang, trace=trace)
     exp = _written(trace)
-    got = _found(_docx.Doc(output, lang))
+    new_doc = _docx.Doc(output, lang)
+    got = _found(new_doc)
     diffs = []
     for i, (a, b) in enumerate(zip(exp, got)):
         if a != b:
@@ -111,8 +108,39 @@ def verify(original, text, output, lang=None):
         diffs.append((min(len(exp), len(got)) + 1, f"{len(exp)} items", f"{len(got)} items"))
     with zipfile.ZipFile(original) as zo, zipfile.ZipFile(output) as zn:
         changed = [n for n in zo.namelist()
-                   if n != "word/document.xml" and (n not in zn.namelist() or zo.read(n) != zn.read(n))]
+                   if n != "word/document.xml" and n not in new_doc.files
+                   and (n not in zn.namelist() or zo.read(n) != zn.read(n))]
     return dict(ok=not diffs and not changed, stats=stats, differences=diffs, changed_parts=changed)
+
+
+def _sections(text):
+    """docmolde text -> {part name or None for the body: its lines}, legend left out."""
+    out, cur = {None: []}, None
+    for line in text.splitlines():
+        if line.startswith("%"):
+            continue
+        m = _docx.PART_RE.match(line)
+        if m:
+            cur = m.group(1)
+            out[cur] = []
+        else:
+            out[cur].append(line)
+    return out
+
+
+def removed_refs(original_text, text):
+    """Numbers of the objects {#n} and blocks [#n] of original_text missing from
+    text. A header, footer or note left out of text stays as it was, so its
+    objects are not counted as removed."""
+    def refs(lines):
+        return set(re.findall(r"(?<!\\)[{\[]#(\d+)", "\n".join(lines)))
+    before, after = _sections(original_text), _sections(text)
+    gone = set()
+    for name, lines in before.items():
+        if name is None or name in after:
+            gone |= refs(lines)
+    kept = set().union(*(refs(lines) for lines in after.values()))
+    return sorted(gone - kept, key=int)
 
 
 def count_tokens(text):
@@ -132,9 +160,11 @@ def measure(path, lang=None):
     """Compare the size of the raw XML, the docmolde text and the bare text."""
     _check_format(path)
     doc = _docx.Doc(path, _lang(lang))
-    xml = doc.xml.decode("utf-8")
+    xml = "".join(x.decode("utf-8") for x in [doc.xml] + [data for data, _ in doc.files.values()])
     sem = _docx.extract_text(doc)
-    plain = "\n".join("".join(x.text or "" for x in p.iter(_docx.W + "t")) for p in doc.body.iter(_docx.W + "p"))
+    roots = [doc.body] + [part["container"] for part in doc.parts]
+    plain = "\n".join("".join(x.text or "" for x in p.iter(_docx.W + "t"))
+                      for root in roots for p in root.iter(_docx.W + "p"))
     xml_n, method = count_tokens(xml)
     return dict(
         method=method,
@@ -145,4 +175,5 @@ def measure(path, lang=None):
         blocks=len(doc.blocks),
         objects=len(doc.atoms),
         tables=len(doc.tables),
+        parts=len(doc.parts),
     )

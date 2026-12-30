@@ -74,11 +74,17 @@ docmolde.apply("relatorio.docx", texto, "novo.docx", lang="pt")
 [centro-negrito] UNIVERSIDADE FEDERAL DE EXEMPLO
 [vazio x3]
 [Heading1] {#2 marca}1 INTRODUÇÃO
-Cita uma fonte{#3 nota} e aponta para {#4 link:"um site"}.
+Cita uma fonte{#3 nota @nota1} e aponta para {#4 link:"um site"}.
 A água é H~2~O e 10^3^ é mil; palavras em **negrito** e *itálico*.
 [#3 tabela]
 | Atividade | Mar. | Abr. | Mai. |
 | Redação | {fundo} |  |  |
+
+[@cabecalho1 seções 1, 2]
+[Header-direita] Relatório de exemplo
+
+[@nota1]
+[FootnoteText] {#9 número da nota} Uma nota de rodapé.
 ```
 
 - **Uma linha por parágrafo.** `[centro-negrito]`, `[Heading1]`: a **classe** do
@@ -99,6 +105,10 @@ A água é H~2~O e 10^3^ é mil; palavras em **negrito** e *itálico*.
   mesmo jeito (linhas de título mescladas se ajustam). Na célula, `\p` começa outro
   parágrafo, `\|` é uma barra literal e `{fundo}` (ou `{shade}`) sombreia a
   célula, por exemplo para marcar um mês num cronograma.
+- `[@cabecalho1]`, `[@rodape1]`, `[@nota1]`, `[@notafim1]`: depois do corpo,
+  o texto de cada cabeçalho, rodapé e nota, no mesmo formato. Uma parte que
+  fica de fora do texto editado não muda. `{#3 nota @nota1}` é a referência
+  à nota 1.
 - `[vazio x3]`: três parágrafos vazios. Linhas que começam com `%` são ignoradas.
 - Escape `\ * ^ ~ { |` com barra invertida; um parágrafo de corpo que começa
   com `[` é escrito `\[`.
@@ -122,8 +132,10 @@ O texto editado é aplicado **sobre o arquivo original**:
   palavra que substitui outra herda a formatação dela.
 - Linhas e células de tabela seguem a mesma lógica; linha nova copia bordas,
   larguras e fontes da vizinha.
-- Só o `word/document.xml` é regravado. Todas as outras partes do arquivo
-  (estilos, cabeçalhos, rodapés, imagens, numeração, notas) saem byte a byte
+- Cabeçalhos, rodapés e notas seguem a mesma lógica, quando a seção deles está
+  no texto. Só o `word/document.xml` e os arquivos de cabeçalho, rodapé e
+  notas podem mudar, e só se o conteúdo mudou. Todas as outras partes do
+  arquivo (estilos, imagens, numeração, configurações) saem byte a byte
   iguais.
 
 O `verificar` relê o resultado e compara, parágrafo por parágrafo, o formato
@@ -191,8 +203,7 @@ devolva para o modelo e peça o texto corrigido.
 - Só Word. PowerPoint, planilhas e OpenDocument estão planejados.
 - Tabelas com células mescladas na vertical, ou tabela dentro de célula, são
   blocos fechados.
-- O texto de notas de rodapé, cabeçalhos e rodapés não aparece (só a
-  referência `{#n nota}`).
+- Não dá para criar notas, cabeçalhos ou rodapés novos, só editar os que existem.
 - Títulos novos só entram no sumário depois de atualizá-lo no Word (F9) ou no
   LibreOffice.
 

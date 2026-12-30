@@ -26,6 +26,7 @@ edits = [
      "[Heading1] {#5 bookmark}3 RESULTS"),
     ("| Review |  | {shade} |  |", "| Review |  | {shade} |  |\n| Publish |  |  | {shade} |"),
     ("The picture above is a placeholder.\n", ""),
+    ("{#9 note number} A footnote.", "{#9 note number} Smith, J. *A Sample Book*. 2026."),
 ]
 for old, new in edits:
     assert text.count(old) == 1, old

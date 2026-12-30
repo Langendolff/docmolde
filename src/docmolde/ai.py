@@ -30,6 +30,9 @@ listed in the legend, and pick the one whose description fits.
 a block (table of contents, section break, table). Keep them where they \
 belong. You may move or delete them only if the request asks for it; never \
 invent new numbers.
+- After the body, a line [@name ...] starts a header, footer or note \
+(header1, footer1, note1...); the lines up to the next [@...] are its text. \
+Keep every [@...] line, and keep objects and blocks in their own part.
 - Lines starting with | after [#n table] are table rows. Every row has the \
 same number of cells; \\p separates paragraphs inside a cell and {shade} (or \
 {fundo}) shades a cell.
@@ -59,12 +62,6 @@ def _client():
 def _strip_fences(text):
     m = re.match(r"\s*```[\w-]*\n(.*?)\n```\s*$", text, re.S)
     return m.group(1) if m else text
-
-
-def _refs(text):
-    """The objects and blocks a text uses."""
-    body = "\n".join(line for line in text.splitlines() if not line.startswith("%"))
-    return set(re.findall(r"(?<!\\)[{\[]#(\d+)", body))
 
 
 def _ask(client, messages, model, effort, progress):
@@ -154,7 +151,7 @@ def edit(path, request, output, *, lang=None, model=MODEL, effort=None, tries=3,
             continue
         os.replace(tmp, output)
         return dict(stats=result["stats"], verify=result, text=answer, original_text=original_text,
-                    removed=sorted(_refs(original_text) - _refs(answer), key=int),
+                    removed=api.removed_refs(original_text, answer),
                     attempts=attempt, usage=usage)
     raise AIError(t("ai.gave_up", lang, tries=tries, error=last_error))
 

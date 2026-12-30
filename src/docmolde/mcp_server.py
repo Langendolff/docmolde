@@ -6,7 +6,6 @@ The tools are plain functions, usable without the server.
 """
 import functools
 import os
-import re
 
 from . import api
 from .errors import DocmoldeError, TextError
@@ -18,7 +17,9 @@ lines at the top explain the format and list the paragraph classes). For a few \
 changes, call replace with exact snippets of that text; to rewrite much of it, \
 call apply with the whole edited text. Both write a new file and check it; the \
 original is never changed. Keep [#n] and {#n} markers unless the user asks to \
-move or delete what they stand for, and use only classes from the legend."""
+move or delete what they stand for, and use only classes from the legend. \
+Headers, footers and notes follow the body in sections [@name]; a section \
+left out of the edited text stays unchanged."""
 
 
 def _path(p):
@@ -30,11 +31,6 @@ def _check_output(document, output):
         raise ValueError("output must be a different file from the original document")
 
 
-def _refs(text):
-    body = "\n".join(line for line in text.splitlines() if not line.startswith("%"))
-    return set(re.findall(r"(?<!\\)[{\[]#(\d+)", body))
-
-
 def _result(document, text, output, lang):
     try:
         r = api.verify(_path(document), text, _path(output), lang=lang)
@@ -43,7 +39,7 @@ def _result(document, text, output, lang):
         raise ValueError(f"the text does not apply: {where}{e.message}") from e
     original = api.extract(_path(document), lang=lang)
     out = dict(ok=r["ok"], output=_path(output), stats=r["stats"])
-    removed = sorted(_refs(original) - _refs(text), key=int)
+    removed = api.removed_refs(original, text)
     if removed:
         out["removed_objects_and_blocks"] = ["#" + n for n in removed]
     if r["differences"]:

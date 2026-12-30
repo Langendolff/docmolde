@@ -7,6 +7,8 @@
 %   tabela. Linhas podem ser editadas, criadas (herdam o formato da vizinha) ou apagadas;
 %   o número de colunas é fixo. Na célula: \p = novo parágrafo, \| = barra,
 %   {fundo} = célula sombreada (ex.: mês marcado num cronograma).
+% [@nome ...] = começo de um cabeçalho, rodapé ou nota; as linhas até o próximo [@...]
+%   são o texto dele. Sem a linha [@nome], a parte fica como está. {#n nota @nota1} = nota 1.
 % Classes:
 %   centro-negrito: centralizado, negrito — ex.: "FEDERAL UNIVERSITY OF EXAMPLE"
 %   vazio: padrão do documento — (só linhas vazias)
@@ -16,6 +18,9 @@
 %   10pt: 10 pt — ex.: "Table 1 – Schedule"
 %   centro-vazio: centralizado — (só linhas vazias)
 %   normal: padrão do documento — ex.: "Page"
+%   Header-direita: estilo header, à direita — ex.: "Sample report"
+%   Header-centro-vazio: estilo header, centralizado — (só linhas vazias)
+%   FootnoteText: estilo footnote text — ex.: "A footnote."
 %
 
 [centro-negrito] FEDERAL UNIVERSITY OF EXAMPLE
@@ -30,7 +35,7 @@
 [#2 quebra de seção]
 [Heading1] {#2 marca}1 INTRODUCTION
 This report is a synthetic document used to test docmolde.
-It cites a source{#3 nota} and links to {#4 link:"an example site"}.
+It cites a source{#3 nota @nota1} and links to {#4 link:"an example site"}.
 Water is H~2~O and 10^3^ is a thousand; **bold** and *italic* words.
 [Heading1] {#5 marca}2 RESULTS
 Table 1 shows the schedule.
@@ -43,3 +48,12 @@ Table 1 shows the schedule.
 [centro-vazio] {#6 imagem}
 The picture above is a placeholder.
 [normal] Page {#7 campo}
+
+[@cabecalho1 seções 1, 2]
+[Header-direita] Sample report
+
+[@rodape1 seções 1, 2]
+[Header-centro-vazio] {#8 campo}
+
+[@nota1]
+[FootnoteText] {#9 número da nota} A footnote.

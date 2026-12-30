@@ -4,8 +4,20 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 
 ## [Unreleased]
 
+Added:
+- Footnote, endnote, header and footer text, in sections after the body:
+  `[@note1]`, `[@endnote1]`, `[@header1]`, `[@footer1]` (in Portuguese
+  `[@nota1]`, `[@notafim1]`, `[@cabecalho1]`, `[@rodape1]`). A part left out
+  of the edited text stays as it was. Note references show their note:
+  `{#3 note @note1}`. `verify` checks these parts too.
+
+Changed:
+- A run with something docmolde does not know (a positional tab, a page
+  number in a header) is kept whole as an object; before, it was dropped when
+  its paragraph was rebuilt.
+- `measure` counts the XML and text of headers, footers and notes too.
+
 Planned:
-- Footnote, header and footer text.
 - Apply edits as tracked changes.
 - PowerPoint (.pptx), OpenDocument (.odt) and spreadsheets (.xlsx).
 

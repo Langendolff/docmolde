@@ -67,14 +67,46 @@ written `\[`.
 Pictures, footnote and endnote references, fields (page numbers,
 cross-references), hyperlinks, equations, content controls, tracked changes,
 table-of-contents bookmarks and anything else inside a paragraph that is not
-plain text. An object can be moved anywhere, including into another
-paragraph, or deleted. It cannot be edited or duplicated. Labels such as
+plain text. An object can be moved anywhere in its part, including into
+another paragraph, or deleted. A note reference is labelled with the note it
+points to: `{#3 note @note1}`; in a note, `{#n note number}` is the number
+Word shows before the note's text. It cannot be edited or duplicated. Labels such as
 `{#4 link:"an example site"}` are for reading only.
 
 ## Blocks `[#n]`
 
 Body-level items that are not paragraphs: tables, the table of contents,
 section breaks, other content controls. A block can be moved or deleted.
+
+## Headers, footers and notes `[@name]`
+
+After the body come the other parts with text, each starting with a line
+`[@name ...]`; the lines up to the next `[@...]` are that part's text, in the
+same format as the body (classes, marks, objects, blocks, tables).
+
+```
+[@header1 sections 1, 2]
+[Header-right] Sample report
+
+[@footer1 sections 1, 2]
+[Header-center-empty] {#8 field}
+
+[@note1]
+[FootnoteText] {#9 note number} A footnote.
+```
+
+- Names: `header1`, `footer1`… in the order the sections use them;
+  `note<id>` and `endnote<id>` use the note's id in the file. In Portuguese
+  they are `cabecalho1`, `rodape1`, `nota1`, `notafim1`; either language
+  works. What follows the name (which sections use the header, and on which
+  pages) is for reading only.
+- A part whose `[@name]` line is missing stays as it was, so a text with
+  only the body edits only the body. A part written with no lines keeps one
+  empty paragraph.
+- Objects and blocks belong to their part: one cannot move to the body or to
+  another part. New parts cannot be added: to remove a note, delete its
+  reference `{#n note @noteN}` from the body.
+- A part's name appears once.
 
 ## Tables
 
@@ -123,7 +155,10 @@ as `[#n table]` followed by one line per row:
    throughout.
 3. Objects and blocks are copied from the original wherever they are placed.
 4. The final section properties stay at the end of the body.
-5. Only `word/document.xml` changes; every other part is copied unchanged.
+5. A header, footer or note whose section is in the text is rebuilt the same
+   way. Only `word/document.xml` and the header, footer, footnote and endnote
+   files can change, and only if their content did; every other part is copied
+   unchanged.
 
-An error (unknown class, block or object, a row outside a table, a wrong
-number of cells) stops `apply` before anything is written, and names the line.
+An error (unknown class, part, block or object, an object moved to another
+part, a row outside a table, a wrong number of cells) stops `apply` before anything is written, and names the line.

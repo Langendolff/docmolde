@@ -74,11 +74,17 @@ docmolde.apply("report.docx", text, "new.docx")
 [center-bold] FEDERAL UNIVERSITY OF EXAMPLE
 [empty x3]
 [Heading1] {#2 bookmark}1 INTRODUCTION
-It cites a source{#3 note} and links to {#4 link:"an example site"}.
+It cites a source{#3 note @note1} and links to {#4 link:"an example site"}.
 Water is H~2~O and 10^3^ is a thousand; **bold** and *italic* words.
 [#3 table]
 | Task | Jan | Feb | Mar |
 | Write | {shade} |  |  |
+
+[@header1 sections 1, 2]
+[Header-right] Sample report
+
+[@note1]
+[FootnoteText] {#9 note number} A footnote.
 ```
 
 - **One line per paragraph.** `[center-bold]`, `[Heading1]`: the paragraph's **class**,
@@ -98,6 +104,10 @@ Water is H~2~O and 10^3^ is a thousand; **bold** and *italic* words.
   same way (merged title rows stretch to fit). In a cell, `\p` starts a new
   paragraph, `\|` is a literal bar, and `{shade}` (or `{fundo}`) shades the
   cell, for example to mark a month in a schedule.
+- `[@header1]`, `[@footer1]`, `[@note1]`, `[@endnote1]`: after the body,
+  the text of each header, footer and note, in the same format. A part left
+  out of the edited text stays as it was. `{#3 note @note1}` is the
+  reference to note 1.
 - `[empty x3]`: three empty paragraphs. Lines starting with `%` are ignored.
 - Escape `\ * ^ ~ { |` with a backslash; a body paragraph starting with `[`
   is written `\[`.
@@ -120,9 +130,10 @@ The edited text is applied **onto the original file**:
   not inherit bold from a style.
 - Table rows and cells are matched the same way; new rows copy their
   neighbour's borders, widths and fonts.
-- Only `word/document.xml` is rewritten. Every other part of the package
-  (styles, headers, footers, pictures, numbering, footnotes) is copied byte
-  for byte.
+- Headers, footers and notes are rebuilt the same way, when their section is
+  in the text. Only `word/document.xml` and the header, footer and note
+  files can change, and only if their content did. Every other part of the
+  package (styles, pictures, numbering, settings) is copied byte for byte.
 
 `verify` re-reads the result and compares the paragraph format, run format and
 marks of every paragraph, and the text, formatting and shading of every table
@@ -189,8 +200,7 @@ the model and ask for a corrected text.
 - Word only. PowerPoint, spreadsheets and OpenDocument are planned.
 - Tables with vertically merged cells, or a table inside a cell, are closed
   blocks.
-- Footnote, header and footer text is not exposed (only the `{#n note}`
-  reference).
+- New footnotes, headers and footers cannot be created, only edited.
 - New headings are not in the table of contents until it is updated in Word
   (F9) or LibreOffice.
 

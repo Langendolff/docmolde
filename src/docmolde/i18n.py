@@ -48,7 +48,22 @@ MESSAGES = {
         "pt": "  {fundo} = célula sombreada (ex.: mês marcado num cronograma).",
         "en": "  {shade} = shaded cell (e.g. a month marked in a schedule).",
     },
+    "legend.parts1": {
+        "pt": "[@nome ...] = começo de um cabeçalho, rodapé ou nota; as linhas até o próximo [@...]",
+        "en": "[@name ...] = start of a header, footer or note; the lines up to the next [@...]",
+    },
+    "legend.parts2": {
+        "pt": "  são o texto dele. Sem a linha [@nome], a parte fica como está. {#n nota @nota1} = nota 1.",
+        "en": "  are its text. Without the [@name] line, that part stays as it is. {#n note @note1} = note 1.",
+    },
     "legend.classes": {"pt": "Classes:", "en": "Classes:"},
+    # ---- other parts
+    "part.body": {"pt": "o corpo", "en": "the body"},
+    "part.section": {"pt": "seção {n}{page}", "en": "section {n}{page}"},
+    "part.sections": {"pt": "seções {n}{page}", "en": "sections {n}{page}"},
+    "part.default": {"pt": "", "en": ""},
+    "part.first": {"pt": ", primeira página", "en": ", first page"},
+    "part.even": {"pt": ", páginas pares", "en": ", even pages"},
     # ---- block and object names (labels only: the text is parsed by number)
     "kind.table": {"pt": "tabela", "en": "table"},
     "kind.section": {"pt": "quebra de seção", "en": "section break"},
@@ -67,6 +82,8 @@ MESSAGES = {
     "kind.text": {"pt": "texto", "en": "text"},
     "kind.bookmark": {"pt": "marca", "en": "bookmark"},
     "kind.pagebreak": {"pt": "quebra de página", "en": "page break"},
+    "kind.notemark": {"pt": "número da nota", "en": "note number"},
+    "kind.tab": {"pt": "tabulação", "en": "tab"},
     # ---- class descriptions
     "desc.style": {"pt": "estilo {}", "en": "style {}"},
     "desc.center": {"pt": "centralizado", "en": "centered"},
@@ -94,6 +111,22 @@ MESSAGES = {
     "err.atom": {
         "pt": "o objeto {{#{aid}}} não existe no original.",
         "en": "object {{#{aid}}} does not exist in the original.",
+    },
+    "err.atom_part": {
+        "pt": "o objeto {{#{aid}}} é de {home} e não pode ir para {here}.",
+        "en": "object {{#{aid}}} belongs to {home} and cannot move to {here}.",
+    },
+    "err.block_part": {
+        "pt": "o bloco [#{bid}] é de {home} e não pode ir para {here}.",
+        "en": "block [#{bid}] belongs to {home} and cannot move to {here}.",
+    },
+    "err.part": {
+        "pt": "parte [@{name}] desconhecida. Válidas: {valid}",
+        "en": "unknown part [@{name}]. Valid parts: {valid}",
+    },
+    "err.part_twice": {
+        "pt": "a parte [@{name}] aparece duas vezes.",
+        "en": "part [@{name}] appears twice.",
     },
     "err.class": {
         "pt": "classe [{name}] desconhecida. Válidas: {valid}",

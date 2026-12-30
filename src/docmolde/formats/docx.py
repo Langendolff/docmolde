@@ -40,7 +40,18 @@ ATOM_RUN_CHILDREN = {
     "drawing": "image", "pict": "image", "object": "object",
     "footnoteReference": "note", "endnoteReference": "note",
     "sym": "symbol", "commentReference": "comment", "ruby": "ruby",
+    "footnoteRef": "notemark", "endnoteRef": "notemark", "ptab": "tab",
+    "pgNum": "field", "separator": "object", "continuationSeparator": "object",
 }
+# run children that are text, or that docmolde may drop when it rebuilds a run;
+# a run with any other child is kept whole, as an object
+TEXT_RUN_CHILDREN = {"rPr", "t", "tab", "br", "cr", "noBreakHyphen", "softHyphen",
+                     "lastRenderedPageBreak"}
+RELS = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+R_ID = "{%s}id" % RELS
+PART_KINDS = ("header", "footer", "note", "endnote")
+PART_NAMES = {"header": ("cabecalho", "header"), "footer": ("rodape", "footer"),
+              "note": ("nota", "note"), "endnote": ("notafim", "endnote")}
 ATOM_ELEMENTS = {
     "hyperlink": "link", "fldSimple": "field", "oMath": "formula",
     "oMathPara": "formula", "sdt": "block", "ins": "change",
@@ -114,11 +125,15 @@ class Doc:
         self.lang = lang
         try:
             with zipfile.ZipFile(path) as z:
+                names = set(z.namelist())
                 self.xml = z.read("word/document.xml")
-                styles = z.read("word/styles.xml") if "word/styles.xml" in z.namelist() else None
+                styles = z.read("word/styles.xml") if "word/styles.xml" in names else None
+                rels = z.read("word/_rels/document.xml.rels") if "word/_rels/document.xml.rels" in names else None
+                self.root = etree.fromstring(self.xml)
+                self.files = {}          # package name -> (original bytes, parsed root)
+                self.parts = self._find_parts(z, names, rels)
         except (zipfile.BadZipFile, KeyError) as e:
             raise UnsupportedDocument(t("err.not_docx", lang, path=path)) from e
-        self.root = etree.fromstring(self.xml)
         self.body = self.root.find(W + "body")
         self.style_names = {}
         if styles is not None:
@@ -127,24 +142,99 @@ class Doc:
                 self.style_names[wattr(st, "styleId")] = wattr(nm, "val") if nm is not None else ""
         self.atoms = {}          # id -> (kind, [elements], bookmark_end or None)
         self.blocks = {}         # id -> (kind, element)
+        self.owner = {}          # ("a" | "b", id) -> part key, or None for the body
         self.tables = {}         # block id -> editable table analysis
         self.classes = {}        # signature -> dict
-        self.items = []          # ('p', sig, segs, element) | ('blk', id)
+        self.items = []          # ('p', sig, segs, element, runs) | ('blk', id)
         self.final_sectpr = None
         self._next_atom = 1
         self._next_block = 1
+        self._part = None
         self._analyze()
+
+    # -- other parts: headers, footers, footnotes and endnotes
+    def _find_parts(self, z, names, rels):
+        """The parts with editable text besides the body, in reading order."""
+        if rels is None:
+            return []
+        targets = {}                   # relationship id -> (type, package name)
+        for rel in etree.fromstring(rels):
+            if rel.get("TargetMode") == "External":
+                continue
+            target = rel.get("Target") or ""
+            name = target.lstrip("/") if target.startswith("/") else "word/" + target
+            targets[rel.get("Id")] = (rel.get("Type", "").rsplit("/", 1)[-1], name)
+
+        def load(name):
+            if name not in self.files and name in names:
+                data = z.read(name)
+                self.files[name] = (data, etree.fromstring(data))
+            return self.files.get(name, (None, None))[1]
+
+        k = 0 if self.lang == "pt" else 1
+        parts, seen, count = [], {}, collections.Counter()
+        sects = [e for e in self.root.iter(W + "sectPr")]
+        for si, sect in enumerate(sects, 1):
+            for ref in sect:
+                kind = ln(ref)[:-len("Reference")] if ln(ref) in ("headerReference", "footerReference") else None
+                if kind is None or ref.get(R_ID) not in targets:
+                    continue
+                name = targets[ref.get(R_ID)][1]
+                where = (si, wattr(ref, "type") or "default")
+                if name in seen:
+                    seen[name]["where"].append(where)
+                    continue
+                root = load(name)
+                if root is None:
+                    continue
+                count[kind] += 1
+                key = f"{PART_NAMES[kind][k]}{count[kind]}"
+                part = dict(key=key, kind=kind, n=count[kind], file=name, root=root,
+                            container=root, where=[where], items=[])
+                seen[name] = part
+                parts.append(part)
+        for rtype, tag, kind in (("footnotes", "footnote", "note"), ("endnotes", "endnote", "endnote")):
+            name = next((n for ty, n in targets.values() if ty == rtype), None)
+            root = load(name) if name else None
+            if root is None:
+                continue
+            for el in root.findall(W + tag):
+                if wattr(el, "type") not in (None, "normal") or not (wattr(el, "id") or "").lstrip("-").isdigit():
+                    continue
+                parts.append(dict(key=f"{PART_NAMES[kind][k]}{wattr(el, 'id')}", kind=kind,
+                                  n=int(wattr(el, "id")), file=name, root=root, container=el,
+                                  where=[], items=[]))
+        self.part_by_key = {}
+        for part in parts:             # the key in either language works
+            self.part_by_key[part["key"]] = part
+            self.part_by_key[PART_NAMES[part["kind"]][1 - k] + str(part["n"])] = part
+        return parts
+
+    def part_label(self, part):
+        """'[@note1]' or '[@header1 section 1, first page]'."""
+        groups = {}
+        for si, page in part["where"]:
+            groups.setdefault(page, []).append(str(si))
+        where = "; ".join(t("part.sections" if len(ns) > 1 else "part.section", self.lang,
+                            n=", ".join(ns), page=t("part." + page, self.lang))
+                          for page, ns in groups.items())
+        return f"[@{part['key']}" + (f" {where}" if where else "") + "]"
+
+    def where_name(self, key):
+        return t("part.body", self.lang) if key is None else f"[@{key}]"
 
     def _atom(self, kind, elems, bm_end=None):
         aid = self._next_atom
         self._next_atom += 1
         self.atoms[aid] = (kind, elems, bm_end)
+        self.owner[("a", aid)] = self._part
         return aid
 
     def _block(self, kind, el):
         bid = self._next_block
         self._next_block += 1
         self.blocks[bid] = (kind, el)
+        self.owner[("b", bid)] = self._part
         return bid
 
     @staticmethod
@@ -181,7 +271,8 @@ class Doc:
                     segs.append(("a", self._atom("field", group), None))
                     k += 1
                     continue
-                kinds = [ATOM_RUN_CHILDREN[ln(x)] for x in c if ln(x) in ATOM_RUN_CHILDREN]
+                kinds = [ATOM_RUN_CHILDREN.get(ln(x), "object") for x in c
+                         if isinstance(x.tag, str) and ln(x) not in TEXT_RUN_CHILDREN]
                 page_br = any(ln(x) == "br" and wattr(x, "type") in ("page", "column") for x in c)
                 if kinds or page_br:
                     segs.append(("a", self._atom(kinds[0] if kinds else "pagebreak", [c]), None))
@@ -242,9 +333,19 @@ class Doc:
 
     def _analyze(self):
         order = []
-        for el in self.body:
+        self._analyze_container(self.body, self.items, order, body=True)
+        for part in self.parts:
+            self._part = part["key"]
+            self._analyze_container(part["container"], part["items"], order)
+        self._part = None
+        self._name_classes(order)
+
+    def _analyze_container(self, container, items, order, body=False):
+        for el in container:
             name = ln(el)
-            if name == "sectPr":
+            if not name:
+                continue
+            if name == "sectPr" and body:
                 self.final_sectpr = el
                 continue
             if name == "p":
@@ -252,31 +353,31 @@ class Doc:
                 sect = ppr.find(W + "sectPr") if ppr is not None else None
                 segs, runs = self._para_segments(el)
                 if sect is not None and not segs:
-                    self.items.append(("blk", self._block("section", el)))
+                    items.append(("blk", self._block("section", el)))
                     continue
                 sig, proto_ppr, base_rpr, base = self._signature(el, runs)
                 if sig not in self.classes:
                     self.classes[sig] = dict(ppr=proto_ppr, rpr=base_rpr, base=base,
-                                             chars=0, count=0, example="")
+                                             chars=0, body_chars=0, count=0, example="")
                     order.append(sig)
                 cl = self.classes[sig]
                 cl["count"] += 1
-                cl["chars"] += sum(n for _, n, _ in runs)
+                n = sum(n for _, n, _ in runs)
+                cl["chars"] += n
+                if body:
+                    cl["body_chars"] += n
                 if not cl["example"]:
                     cl["example"] = "".join(s[1] for s in segs if s[0] == "t").strip()[:35]
-                self.items.append(("p", sig, segs, el, runs))
+                items.append(("p", sig, segs, el, runs))
                 if sect is not None:
-                    self.items.append(("blk", self._block("section", sect)))
+                    items.append(("blk", self._block("section", sect)))
             elif name == "tbl":
                 bid = self._block("table", el)
                 if self._table_editable(el):
                     self.tables[bid] = self._analyze_table(el)
-                self.items.append(("blk", bid))
-            elif name == "sdt":
-                self.items.append(("blk", self._block("block", el)))
+                items.append(("blk", bid))
             else:
-                self.items.append(("blk", self._block("block", el)))
-        self._name_classes(order)
+                items.append(("blk", self._block("block", el)))
 
     # -- class names
     # Names come from the formatting, so they stay the same between extractions
@@ -380,7 +481,8 @@ class Doc:
 
     def _name_classes(self, order):
         text_classes = [s for s in order if not s[4]]
-        default = max(text_classes or order, key=lambda s: self.classes[s]["chars"]) if order else None
+        default = max(text_classes or order,
+                      key=lambda s: (self.classes[s]["body_chars"], self.classes[s]["chars"])) if order else None
         names = {lang: self._names_in(order, default, lang) for lang in ("pt", "en")}
         cur = self.lang if self.lang in names else "en"
         other = "en" if cur == "pt" else "pt"
@@ -536,6 +638,12 @@ class Doc:
     def atom_label(self, aid):
         kind, elems, _ = self.atoms[aid]
         name = t("kind." + kind, self.lang)
+        if kind == "note":
+            ref = next((e for x in elems for e in x.iter(W + "footnoteReference", W + "endnoteReference")), None)
+            if ref is not None:
+                k = 0 if self.lang == "pt" else 1
+                pk = "note" if ln(ref) == "footnoteReference" else "endnote"
+                return f"{{#{aid} {name} @{PART_NAMES[pk][k]}{wattr(ref, 'id')}}}"
         if kind in LABELLED_KINDS:
             text = "".join("".join(e.itertext()) for e in elems).strip()[:25].replace("}", ")")
             return f'{{#{aid} {name}:"{text}"}}'
@@ -559,11 +667,20 @@ def extract_text(doc):
     legend = ["legend.header", "legend.marks", "legend.atoms", "legend.blocks", "legend.empty"]
     if doc.tables:
         legend += ["legend.table1", "legend.table2", "legend.table3", "legend.table4"]
+    if doc.parts:
+        legend += ["legend.parts1", "legend.parts2"]
     lines = ["% " + t(k, lang) for k in legend] + ["% " + t("legend.classes", lang)]
     for sig in doc.order:
         lines.append(f"%   {doc.classes[sig]['name']}: {doc.describe_class(sig)}")
+    out = render_items(doc, doc.items)
+    for part in doc.parts:
+        out += ["", doc.part_label(part)] + render_items(doc, part["items"])
+    return "\n".join(lines + ["%", ""] + out) + "\n"
+
+
+def render_items(doc, items):
     body = []
-    for it in doc.items:
+    for it in items:
         if it[0] == "blk":
             body.append(f"[#{it[1]} {doc.describe_block(it[1])}]")
             if it[1] in doc.tables:
@@ -581,18 +698,35 @@ def extract_text(doc):
         else:
             out.extend(body[k:j])
         k = j
-    return "\n".join(lines + ["%", ""] + out) + "\n"
+    return out
 
 
 # ---------------------------------------------------------------- parsing
 
+PART_RE = re.compile(r"^\[@([^\]\s]+)(?:\s[^\]]*)?\]\s*$")
+
+
 def parse_text(text, doc):
-    """Edited text -> [('p', sig, segs) | ('blk', id) | ('tbl', id, [(lineno, cells)])]."""
+    """Edited text -> (body items, {part key: items}). Items are
+    ('p', sig, segs) | ('blk', id) | ('tbl', id, [(lineno, cells)]).
+    A part whose [@name] line is missing is left out: it stays as it was."""
     lang = doc.lang
-    out = []
+    body, parts = [], {}
+    out, cur = body, None
     for lineno, raw in enumerate(text.splitlines(), 1):
         line = raw.rstrip("\r")
         if line.startswith("%") or not line.strip():
+            continue
+        m = PART_RE.match(line)
+        if m:
+            part = doc.part_by_key.get(m.group(1))
+            if part is None:
+                valid = ", ".join(f"[@{p['key']}]" for p in doc.parts) or "-"
+                raise TextError(t("err.part", lang, name=m.group(1), valid=valid), lineno)
+            if part["key"] in parts:
+                raise TextError(t("err.part_twice", lang, name=part["key"]), lineno)
+            cur = part["key"]
+            out = parts[cur] = []
             continue
         if line.lstrip().startswith("|"):
             last = out[-1] if out else None
@@ -607,6 +741,9 @@ def parse_text(text, doc):
             bid = int(m.group(1))
             if bid not in doc.blocks:
                 raise TextError(t("err.block", lang, bid=bid), lineno)
+            if doc.owner[("b", bid)] != cur:
+                raise TextError(t("err.block_part", lang, bid=bid, home=doc.where_name(doc.owner[("b", bid)]),
+                                  here=doc.where_name(cur)), lineno)
             out.append(("blk", bid))
             continue
         m = re.match(r"^\[([^\]\s#]+)(?:\s+x(\d+))?\](?: (.*)|)$", line)
@@ -620,10 +757,26 @@ def parse_text(text, doc):
             rep, rest, sig = 1, line, doc.default
         segs = absolute_marks(parse_inline(rest), doc.classes[sig]["base"])
         for s in segs:
-            if s[0] == "a" and s[1] not in doc.atoms:
-                raise TextError(t("err.atom", lang, aid=s[1]), lineno)
+            if s[0] == "a":
+                _check_atom(doc, s[1], cur, lineno)
         out.extend(("p", sig, segs) for _ in range(rep))
-    return out
+    for items, key in [(body, None)] + [(v, k) for k, v in parts.items()]:
+        for it in items:               # objects inside edited table cells
+            if it[0] == "tbl":
+                for lineno, cells in it[2]:
+                    for c in cells:
+                        for m in re.finditer(r"(?<!\\)\{#(\d+)", c):
+                            _check_atom(doc, int(m.group(1)), key, lineno)
+    return body, parts
+
+
+def _check_atom(doc, aid, part, lineno):
+    if aid not in doc.atoms:
+        raise TextError(t("err.atom", doc.lang, aid=aid), lineno)
+    home = doc.owner[("a", aid)]
+    if home != part:
+        raise TextError(t("err.atom_part", doc.lang, aid=aid, home=doc.where_name(home),
+                          here=doc.where_name(part)), lineno)
 
 
 # ---------------------------------------------------------------- building
@@ -1026,7 +1179,7 @@ def build_table(doc, bid, new_rows, stats, trace=None):
     return tbl
 
 
-def _pair_edits(doc, items, used, pending):
+def _pair_edits(doc, orig_items, items, used, pending):
     """Find, for each rebuilt paragraph, the original paragraph it is an edit
     of: an unused paragraph of the same class, in the same stretch of the
     document, with similar text. Returns {index in items: item of doc.items}."""
@@ -1039,7 +1192,7 @@ def _pair_edits(doc, items, used, pending):
     def plain(segs):
         return "".join(s[1] for s in segs if s[0] == "t")
     want = {j for _, _, _, j in pending}
-    orig_keys = [key(it) for it in doc.items]
+    orig_keys = [key(it) for it in orig_items]
     new_keys = [key(it) for it in items]
     origin = {}
     for op, i1, i2, j1, j2 in difflib.SequenceMatcher(a=orig_keys, b=new_keys, autojunk=False).get_opcodes():
@@ -1051,7 +1204,7 @@ def _pair_edits(doc, items, used, pending):
             sig, new = items[j][1], plain(items[j][2])
             best, score = None, 0.5
             for k in range(i1, i2):
-                it = doc.items[k]
+                it = orig_items[k]
                 if it[0] != "p" or k in used or it[1] != sig:
                     continue
                 sm = difflib.SequenceMatcher(None, plain(it[2]), new, autojunk=False)
@@ -1059,26 +1212,33 @@ def _pair_edits(doc, items, used, pending):
                     best, score = k, sm.ratio()
             if best is not None:
                 used.add(best)
-                origin[j] = doc.items[best]
+                origin[j] = orig_items[best]
     return origin
 
 
-def apply_text(original, text, output, lang="en", trace=None):
-    """Apply edited text to the original .docx and write the result to output.
+def trace_items(doc, items):
+    """What verify expects for items copied unchanged from the original."""
+    out = []
+    for it in items:
+        if it[0] == "p":
+            out.append(("p", it[1][0], it[1][1], it[2]))
+        elif it[1] in doc.tables:
+            out.append(("tbl", [[(c["fill"], [p["segs"] for p in c["paras"]]) for c in r["cells"]]
+                                for r in doc.tables[it[1]]["rows"]]))
+        else:
+            out.append(("blk", doc.blocks[it[1]][0]))
+    return out
 
-    When ``trace`` is a list, one entry per body item is appended describing
-    what was written (used by verify)."""
-    doc = Doc(original, lang)
-    items = parse_text(text, doc)
 
+def rebuild(doc, orig_items, items, stats, trace=None):
+    """The new children of a container (the body, a header, a note) from its
+    edited items. Unchanged paragraphs are copied from orig_items."""
     pool = collections.defaultdict(collections.deque)
-    for k, it in enumerate(doc.items):
+    for k, it in enumerate(orig_items):
         if it[0] == "p":
             pool[(it[1], doc.line_for(it[1], it[2]))].append(k)
     used = set()
     pending = []                       # (position in new_children, sig, segs, position in items)
-
-    stats = collections.Counter()
     new_children = []
     for j, it in enumerate(items):
         if it[0] == "blk":
@@ -1100,11 +1260,7 @@ def apply_text(original, text, output, lang="en", trace=None):
             else:
                 new_children.append(copy.deepcopy(el))
             if trace is not None:
-                if it[1] in doc.tables:
-                    trace.append(("tbl", [[(c["fill"], [p["segs"] for p in c["paras"]]) for c in r["cells"]]
-                                          for r in doc.tables[it[1]]["rows"]]))
-                else:
-                    trace.append(("blk", kind))
+                trace.extend(trace_items(doc, [it]))
             stats["blocks"] += 1
             continue
         if it[0] == "tbl":
@@ -1119,7 +1275,7 @@ def apply_text(original, text, output, lang="en", trace=None):
         if pool[key]:
             k = pool[key].popleft()
             used.add(k)
-            p = copy.deepcopy(doc.items[k][3])
+            p = copy.deepcopy(orig_items[k][3])
             ppr = p.find(W + "pPr")
             if ppr is not None:
                 for e in ppr.findall(W + "sectPr"):
@@ -1133,10 +1289,32 @@ def apply_text(original, text, output, lang="en", trace=None):
             trace.append(("p", sig[0], sig[1], segs))
         new_children.append(p)
 
-    stats["paragraphs_removed"] = sum(len(q) for q in pool.values())
-    origin = _pair_edits(doc, items, used, pending)
+    stats["paragraphs_removed"] += sum(len(q) for q in pool.values())
+    origin = _pair_edits(doc, orig_items, items, used, pending)
     for pos, sig, segs, j in pending:
         new_children[pos] = build_paragraph(doc, sig, segs, origin.get(j))
+    return new_children
+
+
+def _serialize(root, before):
+    """root as bytes; the original bytes when nothing changed."""
+    if etree.tostring(etree.fromstring(before), method="c14n") == etree.tostring(root, method="c14n"):
+        return before
+    m = re.match(rb"\s*<\?xml[^>]*\?>\s*", before)   # keep the XML declaration, as Word writes it
+    return (m.group(0) if m else b'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n') + etree.tostring(root)
+
+
+def apply_text(original, text, output, lang="en", trace=None):
+    """Apply edited text to the original .docx and write the result to output.
+
+    When ``trace`` is a list, one entry per item is appended describing what
+    was written (used by verify): the body's items, then for each other part
+    ("part", key) and its items."""
+    doc = Doc(original, lang)
+    body_items, part_items = parse_text(text, doc)
+    stats = collections.Counter(paragraphs_removed=0)
+
+    new_children = rebuild(doc, doc.items, body_items, stats, trace)
     body = doc.body
     for c in list(body):
         body.remove(c)
@@ -1145,16 +1323,42 @@ def apply_text(original, text, output, lang="en", trace=None):
     if doc.final_sectpr is not None:
         body.append(doc.final_sectpr)
 
+    for part in doc.parts:
+        if trace is not None:
+            trace.append(("part", part["key"]))
+        if part["key"] not in part_items:
+            if trace is not None:
+                trace.extend(trace_items(doc, part["items"]))
+            continue
+        children = rebuild(doc, part["items"], part_items[part["key"]], stats, trace)
+        if not any(ln(c) in ("p", "tbl") for c in children):
+            # a header, footer or note needs a paragraph: keep an empty one
+            first = next((it[3] for it in part["items"] if it[0] == "p"), None)
+            if first is not None:
+                p = copy.deepcopy(first)
+                for c in list(p):
+                    if ln(c) != "pPr":
+                        p.remove(c)
+            else:
+                p = etree.Element(W + "p", nsmap={"w": WNS})
+            children.append(p)
+            if trace is not None:
+                sig = doc._signature(p, [])[0]
+                trace.append(("p", sig[0], sig[1], []))
+        container = part["container"]
+        before = etree.tostring(container, method="c14n")
+        for c in list(container):
+            container.remove(c)
+        for c in children:
+            container.append(c)
+        if etree.tostring(container, method="c14n") != before:
+            stats["parts_edited"] += 1
+
     with zipfile.ZipFile(original) as zin:
-        before = zin.read("word/document.xml")
-    xml = etree.tostring(doc.root)
-    if etree.tostring(etree.fromstring(before), method="c14n") == etree.tostring(doc.root, method="c14n"):
-        xml = before                   # nothing changed: keep the original bytes
-    else:                              # keep the original XML declaration, as Word writes it
-        m = re.match(rb"\s*<\?xml[^>]*\?>\s*", before)
-        xml = (m.group(0) if m else b'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n') + xml
-    with zipfile.ZipFile(original) as zin, zipfile.ZipFile(output, "w") as zout:
-        for info in zin.infolist():
-            data = xml if info.filename == "word/document.xml" else zin.read(info.filename)
-            zout.writestr(info, data)
+        written = {"word/document.xml": _serialize(doc.root, zin.read("word/document.xml"))}
+        for name, (data, root) in doc.files.items():
+            written[name] = _serialize(root, data)
+        with zipfile.ZipFile(output, "w") as zout:
+            for info in zin.infolist():
+                zout.writestr(info, written.get(info.filename) or zin.read(info.filename))
     return dict(stats)

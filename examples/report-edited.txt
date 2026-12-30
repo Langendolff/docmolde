@@ -7,6 +7,8 @@
 %   row. Rows can be edited, added (they copy the format of the row next to them) or deleted;
 %   the number of columns is fixed. In a cell: \p = new paragraph, \| = a bar,
 %   {shade} = shaded cell (e.g. a month marked in a schedule).
+% [@name ...] = start of a header, footer or note; the lines up to the next [@...]
+%   are its text. Without the [@name] line, that part stays as it is. {#n note @note1} = note 1.
 % Classes:
 %   center-bold: centered, bold — e.g. "FEDERAL UNIVERSITY OF EXAMPLE"
 %   empty: document default — (empty lines only)
@@ -16,6 +18,9 @@
 %   10pt: 10 pt — e.g. "Table 1 – Schedule"
 %   center-empty: centered — (empty lines only)
 %   normal: document default — e.g. "Page"
+%   Header-right: style header, right-aligned — e.g. "Sample report"
+%   Header-center-empty: style header, centered — (empty lines only)
+%   FootnoteText: style footnote text — e.g. "A footnote."
 %
 
 [center-bold] FEDERAL UNIVERSITY OF EXAMPLE
@@ -30,7 +35,7 @@
 [#2 section break]
 [Heading1] {#2 bookmark}1 INTRODUCTION
 This report is a synthetic document used to show what **docmolde** does.
-It cites a source{#3 note} and links to {#4 link:"an example site"}.
+It cites a source{#3 note @note1} and links to {#4 link:"an example site"}.
 Water is H~2~O and 10^3^ is a thousand; **bold** and *italic* words.
 [Heading1] 2 METHOD
 The text was edited as plain text and applied back onto the original file.
@@ -45,3 +50,12 @@ Table 1 shows the schedule.
 [10pt] Source: the author, 2026.
 [center-empty] {#6 picture}
 [normal] Page {#7 field}
+
+[@header1 sections 1, 2]
+[Header-right] Sample report
+
+[@footer1 sections 1, 2]
+[Header-center-empty] {#8 field}
+
+[@note1]
+[FootnoteText] {#9 note number} Smith, J. *A Sample Book*. 2026.

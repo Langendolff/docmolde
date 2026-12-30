@@ -61,7 +61,7 @@ def test_delete_and_reorder_paragraphs(report, out):
 
 def test_move_and_delete_objects(report, out):
     text = docmolde.extract(report, lang="en")
-    text = edit(text, 'It cites a source{#3 note} and links to {#4 link:"an example site"}.',
+    text = edit(text, 'It cites a source{#3 note @note1} and links to {#4 link:"an example site"}.',
                 'It links to {#4 link:"an example site"}.')
     text = edit(text, "[center-empty] {#6 picture}\nThe picture above is a placeholder.",
                 "The picture below is a placeholder.\n[center-empty] {#6 picture}")
