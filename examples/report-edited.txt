@@ -5,7 +5,7 @@
 % [tag xN] = N empty paragraphs. Lines starting with % are ignored.
 % Editable table: [#n table] followed by one line "| cell | cell |" per table
 %   row. Rows can be edited, added (they copy the format of the row next to them) or deleted;
-%   the number of columns is fixed. In a cell: \p = new paragraph, \| = a bar,
+%   every row has the same number of cells. In a cell: \p = new paragraph, \| = a bar,
 %   {shade} = shaded cell (e.g. a month marked in a schedule).
 % [@name ...] = start of a header, footer or note; the lines up to the next [@...]
 %   are its text. Without the [@name] line, that part stays as it is. {#n note @note1} = note 1.

@@ -5,7 +5,7 @@
 % [tag xN] = N parágrafos vazios. Linhas com % são ignoradas.
 % Tabela editável: [#n table] e, abaixo, uma linha "| célula | célula |" por linha da
 %   tabela. Linhas podem ser editadas, criadas (herdam o formato da vizinha) ou apagadas;
-%   o número de colunas é fixo. Na célula: \p = novo parágrafo, \| = barra,
+%   toda linha tem o mesmo número de células. Na célula: \p = novo parágrafo, \| = barra,
 %   {shade} = célula sombreada (ex.: mês marcado num cronograma).
 % [@nome ...] = começo de um cabeçalho, rodapé ou nota; as linhas até o próximo [@...]
 %   são o texto dele. Sem a linha [@nome], a parte fica como está. {#n note @note1} = nota 1.
