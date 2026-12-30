@@ -189,3 +189,13 @@ def test_new_month_column_in_a_schedule(report, out):
     assert r["ok"], r["differences"]
     cells = re.findall(r"<w:tc>.*?</w:tc>", rows_xml(out)[2])
     assert ['w:fill="808080"' in c for c in cells] == [False, False, True, False, True]
+
+
+def test_extra_row_after_edited_rows_copies_the_row_above(report, out):
+    """Not the header before the edited stretch (bold, in this table)."""
+    text = docmolde.extract(report, lang="en")
+    text = edit(text, "| Write | {shade} |  |  |", "| Draft | {shade} |  |  |")
+    text = edit(text, "| Review |  | {shade} |  |", "| Check |  | {shade} |  |\n| Publish |  |  |  |")
+    check(report, text, out)
+    publish = next(r for r in rows_xml(out) if "Publish" in r)
+    assert "<w:b/>" not in publish

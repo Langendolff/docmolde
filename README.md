@@ -48,6 +48,7 @@ docmolde extract report.docx report.txt
 docmolde apply   report.docx report.txt new.docx
 docmolde verify  report.docx report.txt new.docx   # apply and check the result
 docmolde measure report.docx                       # compare sizes
+docmolde apply   report.docx report.txt new.docx --track --author "Ana"
 ```
 
 Commands also have Portuguese names (`extrair`, `aplicar`, `verificar`,
@@ -140,6 +141,28 @@ The edited text is applied **onto the original file**:
 `verify` re-reads the result and compares the paragraph format, run format and
 marks of every paragraph, and the text, formatting and shading of every table
 cell, with what the text asked for.
+
+### Tracked changes
+
+With `--track` (`track=True` in Python and in the MCP tools), the edits are
+written as Word tracked changes, by `--author` (default `docmolde`; `Claude`
+for `docmolde ai`), so a person can review them in Word or LibreOffice and
+accept or reject each one:
+
+- an edited paragraph is compared word by word: only the words that changed
+  are marked deleted and inserted, and a word that only changed format
+  (made bold, say) gets a formatting change;
+- new paragraphs and table rows are marked inserted; removed ones stay in the
+  document, marked deleted; a moved paragraph is deleted where it was and
+  inserted where it goes;
+- in a table, an edited cell shows its old text deleted and the new one
+  inserted, and a cell whose shading changed gets a cell formatting change.
+  If columns are added or removed, the old table is marked deleted and the
+  new one inserted;
+- headers, footers and notes are tracked the same way.
+
+`verify --track` checks that accepting every change gives exactly what a
+plain `apply` writes, and that rejecting every change gives the original.
 
 ## Using it with an AI
 

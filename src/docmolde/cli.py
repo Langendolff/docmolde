@@ -26,6 +26,8 @@ HELP = {
         text="arquivo de texto (- = entrada/saída padrão)",
         output="documento .docx a gravar",
         lang="idioma da legenda e das mensagens (pt ou en)",
+        track="grava as edições como controle de alterações, para revisar no Word",
+        author="autor das alterações controladas (padrão: docmolde)",
         kept="mantidos", rebuilt="reconstruídos", removed="removidos",
         rows_kept="mantidas", rows_rebuilt="reconstruídas", rows_removed="removidas",
         ok="OK: o resultado bate com o texto e as outras partes do arquivo estão intactas.",
@@ -49,6 +51,8 @@ HELP = {
         text="text file (- = standard input/output)",
         output=".docx document to write",
         lang="language of the legend and messages (pt or en)",
+        track="write the edits as tracked changes, to review in Word",
+        author="author of the tracked changes (default: docmolde)",
         kept="kept", rebuilt="rebuilt", removed="removed",
         rows_kept="kept", rows_rebuilt="rebuilt", rows_removed="removed",
         ok="OK: the result matches the text and the other parts of the file are unchanged.",
@@ -82,6 +86,11 @@ def _stats_line(stats, h):
     return out
 
 
+def _track_args(parser, h):
+    parser.add_argument("--track", action="store_true", help=h["track"])
+    parser.add_argument("--author", help=h["author"])
+
+
 def build_parser(lang):
     h = HELP[lang]
     p = argparse.ArgumentParser(prog="docmolde", description=h["desc"])
@@ -96,6 +105,7 @@ def build_parser(lang):
         a.add_argument("document", help=h["document"])
         a.add_argument("text", help=h["text"])
         a.add_argument("output", help=h["output"])
+        _track_args(a, h)
     m = sub.add_parser("measure", aliases=["medir"], help=h["measure"])
     m.add_argument("documents", nargs="+", help=h["document"])
     from .ai import MODEL
@@ -107,6 +117,7 @@ def build_parser(lang):
     a.add_argument("--effort", choices=("low", "medium", "high", "xhigh", "max"), help=h["effort"])
     a.add_argument("--tries", type=int, default=3, help=h["tries"])
     a.add_argument("--diff", action="store_true", help=h["diff"])
+    _track_args(a, h)
     sub.add_parser("mcp", help=h["mcp"])
     return p
 
@@ -123,7 +134,7 @@ def _run_ai(args, lang, h):
             print(t("ai.attempt", lang, n=n), file=sys.stderr, flush=True)
 
     r = ai.edit(args.document, args.request, out, lang=lang, model=args.model, effort=args.effort,
-                tries=args.tries, progress=progress)
+                tries=args.tries, progress=progress, track=args.track, author=args.author)
     if args.diff:
         print(ai.diff(r["original_text"], r["text"], os.path.basename(args.document)))
     print(_stats_line(r["stats"], h))
@@ -166,10 +177,12 @@ def main(argv=None):
                 with open(args.text, "w", encoding="utf-8", newline="\n") as f:
                     f.write(text)
         elif cmd == "apply":
-            stats = api.apply(args.document, _read_text(args.text), args.output, lang)
+            stats = api.apply(args.document, _read_text(args.text), args.output, lang,
+                              track=args.track, author=args.author)
             print(_stats_line(stats, h))
         elif cmd == "verify":
-            r = api.verify(args.document, _read_text(args.text), args.output, lang)
+            r = api.verify(args.document, _read_text(args.text), args.output, lang,
+                           track=args.track, author=args.author)
             print(_stats_line(r["stats"], h))
             if r["ok"]:
                 print(h["ok"])

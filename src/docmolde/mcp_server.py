@@ -31,9 +31,9 @@ def _check_output(document, output):
         raise ValueError("output must be a different file from the original document")
 
 
-def _result(document, text, output, lang):
+def _result(document, text, output, lang, track=False, author=None):
     try:
-        r = api.verify(_path(document), text, _path(output), lang=lang)
+        r = api.verify(_path(document), text, _path(output), lang=lang, track=track, author=author)
     except TextError as e:
         where = f"line {e.line}: " if e.line else ""
         raise ValueError(f"the text does not apply: {where}{e.message}") from e
@@ -58,22 +58,25 @@ def extract(document: str, lang: str | None = None) -> str:
         raise ValueError(str(e)) from e
 
 
-def apply(document: str, text: str, output: str, lang: str | None = None) -> dict:
+def apply(document: str, text: str, output: str, lang: str | None = None,
+          track: bool = False, author: str | None = None) -> dict:
     """Apply a whole edited docmolde text onto the original document and write
     the result to output (a new .docx; the original is not changed). Checks
     the result and reports what was kept and rebuilt, and any objects or
-    blocks the text removed."""
+    blocks the text removed. track=true writes the edits as tracked changes
+    (by author, default "docmolde") for the user to review in Word."""
     _check_output(document, output)
-    return _result(document, text, output, lang)
+    return _result(document, text, output, lang, track, author)
 
 
 def replace(document: str, replacements: list[dict[str, str]], output: str,
-            lang: str | None = None) -> dict:
+            lang: str | None = None, track: bool = False, author: str | None = None) -> dict:
     """Edit a document by replacing snippets of its docmolde text, as extract
     returns it, and write the result to output (a new .docx). Each replacement
     is {"old": "...", "new": "..."}; "old" must occur exactly once in the text
     (include more of the line to make it unique). Cheaper than apply for a few
-    changes, since the rest of the text is not sent again."""
+    changes, since the rest of the text is not sent again. track=true writes
+    the edits as tracked changes (by author, default "docmolde")."""
     _check_output(document, output)
     text = api.extract(_path(document), lang=lang)
     for k, rep in enumerate(replacements, 1):
@@ -84,7 +87,7 @@ def replace(document: str, replacements: list[dict[str, str]], output: str,
         if n != 1:
             raise ValueError(f"replacement {k}: \"old\" occurs {n} times in the text; it must occur once")
         text = text.replace(old, new)
-    return _result(document, text, output, lang)
+    return _result(document, text, output, lang, track, author)
 
 
 def measure(document: str) -> dict:

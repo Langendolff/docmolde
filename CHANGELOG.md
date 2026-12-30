@@ -10,6 +10,13 @@ Added:
   of the edited text stays as it was. Note references show their note:
   `{#3 note @note1}`. `verify` checks these parts too.
 
+- `--track` (and `--author`) on `apply`, `verify` and `ai`, `track=True` in
+  Python and in the MCP tools: write the edits as Word tracked changes. Edited
+  paragraphs are compared word by word; formatting changes, new and deleted
+  rows and changed cell shading are tracked too. `verify --track` checks that
+  accepting every change gives what a plain apply writes and that rejecting
+  every change gives the original.
+
 Changed:
 - The syntax of the text is in English in every language: class names
   (`center-bold`, `body`, `empty`), `{shade}`, object and block labels. A
@@ -21,8 +28,11 @@ Changed:
   its paragraph was rebuilt.
 - `measure` counts the XML and text of headers, footers and notes too.
 
+Fixed:
+- A row added after edited rows copied the row before the edited stretch
+  (often the bold header) instead of the row above it.
+
 Planned:
-- Apply edits as tracked changes.
 - PowerPoint (.pptx), OpenDocument (.odt) and spreadsheets (.xlsx).
 
 ## [0.2.0] - 2026-12-29

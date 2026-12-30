@@ -158,5 +158,10 @@ as `[#n table]` followed by one line per row:
    files can change, and only if their content did; every other part is copied
    unchanged.
 
+With tracked changes (`--track`), the same matching decides what is kept;
+the differences are written as `w:ins`, `w:del`, `w:rPrChange` and
+`w:tcPrChange` instead of being applied silently. Paragraphs are matched in
+order there, so a moved paragraph is a deletion and an insertion.
+
 An error (unknown class, part, block or object, an object moved to another
 part, a row outside a table, a wrong number of cells) stops `apply` before anything is written, and names the line.

@@ -805,7 +805,10 @@ def set_marks(rpr, flags):
         insert_ordered(rpr, va, RPR_ORDER)
 
 
-def build_para(doc, proto_ppr, proto_rpr, segs, char_rprs=None):
+def build_para(doc, proto_ppr, proto_rpr, segs, char_rprs=None, log=None):
+    """A new paragraph. With log (a list), appends what it holds, in order:
+    ("c", char, rPr or None) for each character and ("a", atom id, [elements])
+    for each object (used by tracked changes)."""
     p = etree.Element(W + "p")
     pos = 0
     if proto_ppr is not None:
@@ -821,20 +824,27 @@ def build_para(doc, proto_ppr, proto_rpr, segs, char_rprs=None):
             if s[1] not in doc.atoms:
                 raise TextError(t("err.atom", doc.lang, aid=s[1]))
             _, elems, bm_end = doc.atoms[s[1]]
-            for e in elems:
-                p.append(copy.deepcopy(e))
+            copies = [copy.deepcopy(e) for e in elems]
+            for e in copies:
+                p.append(e)
             if bm_end is not None:
                 ends.append(copy.deepcopy(bm_end))
+            if log is not None:
+                log.append(("a", s[1], copies))
             continue
         if char_rprs is None:
-            _add_run(p, proto_rpr, s[1], s[2])
+            r = _add_run(p, proto_rpr, s[1], s[2])
+            if log is not None:
+                log.extend(("c", ch, r.find(W + "rPr")) for ch in s[1])
         else:                          # formatting per character, from the original
             start = pos
             while pos < start + len(s[1]):
                 end = pos + 1
                 while end < start + len(s[1]) and char_rprs[end] is char_rprs[pos]:
                     end += 1
-                _add_run(p, char_rprs[pos], s[1][pos - start:end - start], s[2])
+                r = _add_run(p, char_rprs[pos], s[1][pos - start:end - start], s[2])
+                if log is not None:
+                    log.extend(("c", ch, r.find(W + "rPr")) for ch in s[1][pos - start:end - start])
                 pos = end
     for e in ends:
         p.append(e)
@@ -857,6 +867,7 @@ def _add_run(p, proto_rpr, text, flags):
             te = etree.SubElement(r, W + "t")
             te.text = part
             te.set(XML_SPACE, "preserve")
+    return r
 
 
 def _rpr_key(rpr):
@@ -937,7 +948,7 @@ def char_formats(orig_runs, new_text, class_rpr):
     return [canon.setdefault(key(r), r) if r is not None else class_rpr for r in out]
 
 
-def build_paragraph(doc, sig, segs, original=None):
+def build_paragraph(doc, sig, segs, original=None, log=None):
     """A paragraph of class sig. With original (an item of doc.items: the
     paragraph this one is an edit of), unchanged words keep their run format."""
     cl = doc.classes[sig]
@@ -945,8 +956,8 @@ def build_paragraph(doc, sig, segs, original=None):
         new_text = "".join(s[1] for s in segs if s[0] == "t")
         rprs = char_formats(original[4], new_text, cl["rpr"])
         if rprs is not None:
-            return build_para(doc, cl["ppr"], cl["rpr"], segs, rprs)
-    return build_para(doc, cl["ppr"], cl["rpr"], segs)
+            return build_para(doc, cl["ppr"], cl["rpr"], segs, rprs, log=log)
+    return build_para(doc, cl["ppr"], cl["rpr"], segs, log=log)
 
 
 def set_shd(tc, shd):
@@ -1154,6 +1165,8 @@ def build_table(doc, bid, new_rows, stats, trace=None):
                 continue
             if op == "replace" and i1 + j - j1 < i2:
                 ti = i1 + j - j1
+            elif op == "replace":      # an extra row copies the row above it
+                ti = i2 - 1
             else:
                 ti = i1 - 1 if i1 > 0 else min(i1, len(rows) - 1)
             row = rows[ti]
@@ -1181,6 +1194,18 @@ def build_table(doc, bid, new_rows, stats, trace=None):
     if src is not None:
         _apply_grid(tbl, tinfo["grid"])
     return tbl
+
+
+def _run_flags_of(rpr):
+    return Doc._run_flags(rpr)
+
+
+def _pair_score(old_segs, new_segs):
+    """How alike two paragraphs' texts are (0 to 1)."""
+    a = "".join(s[1] for s in old_segs if s[0] == "t")
+    b = "".join(s[1] for s in new_segs if s[0] == "t")
+    sm = difflib.SequenceMatcher(None, a, b, autojunk=False)
+    return sm.ratio() if sm.quick_ratio() >= 0.5 else 0.0
 
 
 def _pair_edits(doc, orig_items, items, used, pending):
@@ -1234,6 +1259,29 @@ def trace_items(doc, items):
     return out
 
 
+def place_block(doc, new_children, bid):
+    """Append a copy of block bid; a section break goes into the paragraph before it."""
+    kind, el = doc.blocks[bid]
+    if kind == "section" and ln(el) == "sectPr":
+        prev = new_children[-1] if new_children and ln(new_children[-1]) == "p" else None
+        if prev is None:
+            prev = etree.Element(W + "p")
+            new_children.append(prev)
+        ppr = prev.find(W + "pPr")
+        if ppr is None:
+            ppr = etree.Element(W + "pPr")
+            prev.insert(0, ppr)
+        chg = ppr.find(W + "pPrChange")
+        if chg is not None:
+            chg.addprevious(copy.deepcopy(el))
+        else:
+            ppr.append(copy.deepcopy(el))
+        return None
+    new = copy.deepcopy(el)
+    new_children.append(new)
+    return new
+
+
 def rebuild(doc, orig_items, items, stats, trace=None):
     """The new children of a container (the body, a header, a note) from its
     edited items. Unchanged paragraphs are copied from orig_items."""
@@ -1246,23 +1294,7 @@ def rebuild(doc, orig_items, items, stats, trace=None):
     new_children = []
     for j, it in enumerate(items):
         if it[0] == "blk":
-            kind, el = doc.blocks[it[1]]
-            if kind == "section" and ln(el) == "sectPr":
-                prev = new_children[-1] if new_children and ln(new_children[-1]) == "p" else None
-                if prev is None:
-                    prev = etree.Element(W + "p")
-                    new_children.append(prev)
-                ppr = prev.find(W + "pPr")
-                if ppr is None:
-                    ppr = etree.Element(W + "pPr")
-                    prev.insert(0, ppr)
-                chg = ppr.find(W + "pPrChange")
-                if chg is not None:
-                    chg.addprevious(copy.deepcopy(el))
-                else:
-                    ppr.append(copy.deepcopy(el))
-            else:
-                new_children.append(copy.deepcopy(el))
+            place_block(doc, new_children, it[1])
             if trace is not None:
                 trace.extend(trace_items(doc, [it]))
             stats["blocks"] += 1
@@ -1308,17 +1340,25 @@ def _serialize(root, before):
     return (m.group(0) if m else b'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n') + etree.tostring(root)
 
 
-def apply_text(original, text, output, lang="en", trace=None):
+def apply_text(original, text, output, lang="en", trace=None, track=None):
     """Apply edited text to the original .docx and write the result to output.
 
     When ``trace`` is a list, one entry per item is appended describing what
     was written (used by verify): the body's items, then for each other part
-    ("part", key) and its items."""
+    ("part", key) and its items. With ``track`` (a dict with ``author`` and
+    optionally ``date``), the changes are written as tracked changes."""
     doc = Doc(original, lang)
     body_items, part_items = parse_text(text, doc)
     stats = collections.Counter(paragraphs_removed=0)
 
-    new_children = rebuild(doc, doc.items, body_items, stats, trace)
+    if track is not None:
+        from . import docx_track
+        tracker = docx_track.Tracker([doc.root] + [root for _, root in doc.files.values()],
+                                     track.get("author"), track.get("date"))
+        new_children, tracked_parts = docx_track.apply_tracked(doc, body_items, part_items, stats, tracker)
+        trace = None
+    else:
+        new_children = rebuild(doc, doc.items, body_items, stats, trace)
     body = doc.body
     for c in list(body):
         body.remove(c)
@@ -1334,7 +1374,10 @@ def apply_text(original, text, output, lang="en", trace=None):
             if trace is not None:
                 trace.extend(trace_items(doc, part["items"]))
             continue
-        children = rebuild(doc, part["items"], part_items[part["key"]], stats, trace)
+        if track is not None:
+            children = tracked_parts[part["key"]]
+        else:
+            children = rebuild(doc, part["items"], part_items[part["key"]], stats, trace)
         if not any(ln(c) in ("p", "tbl") for c in children):
             # a header, footer or note needs a paragraph: keep an empty one
             first = next((it[3] for it in part["items"] if it[0] == "p"), None)

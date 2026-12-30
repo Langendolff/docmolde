@@ -48,6 +48,7 @@ docmolde extrair   relatorio.docx relatorio.txt
 docmolde aplicar   relatorio.docx relatorio.txt novo.docx
 docmolde verificar relatorio.docx relatorio.txt novo.docx   # aplica e confere
 docmolde medir     relatorio.docx                           # compara tamanhos
+docmolde aplicar   relatorio.docx relatorio.txt novo.docx --track --author "Ana"
 ```
 
 Os comandos também têm nomes em inglês (`extract`, `apply`, `verify`,
@@ -143,6 +144,28 @@ O texto editado é aplicado **sobre o arquivo original**:
 O `verificar` relê o resultado e compara, parágrafo por parágrafo, o formato
 de parágrafo, o formato de fonte e as marcas, e, célula por célula, o texto,
 a formatação e o sombreamento, com o que o texto pediu.
+
+### Controle de alterações
+
+Com `--track` (`track=True` em Python e nas ferramentas do MCP), as edições
+são gravadas como controle de alterações do Word, em nome de `--author`
+(padrão `docmolde`; `Claude` no `docmolde ia`). Assim uma pessoa revisa no
+Word ou no LibreOffice e aceita ou rejeita cada uma:
+
+- parágrafo editado é comparado palavra por palavra: só as palavras que
+  mudaram aparecem como apagadas e inseridas, e uma palavra que só mudou de
+  formatação (passou a negrito, por exemplo) vira uma alteração de formatação;
+- parágrafos e linhas de tabela novos aparecem como inseridos; os removidos
+  continuam no documento, marcados como apagados; um parágrafo movido aparece
+  apagado onde estava e inserido onde foi parar;
+- numa tabela, a célula editada mostra o texto antigo apagado e o novo
+  inserido, e a célula cujo sombreamento mudou ganha uma alteração de
+  formatação. Se colunas forem criadas ou removidas, a tabela antiga aparece
+  apagada e a nova inserida;
+- cabeçalhos, rodapés e notas seguem a mesma lógica.
+
+O `verificar --track` confere que aceitar todas as alterações dá exatamente o
+que o `aplicar` normal grava, e que rejeitar todas devolve o original.
 
 ## Usar com uma IA
 

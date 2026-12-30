@@ -122,3 +122,11 @@ def test_cli(report, tmp_path, monkeypatch, capsys):
 
 def test_diff_ignores_the_legend():
     assert ai.diff("% a\nx\n", "% b\nx\n") == ""
+
+
+def test_track_marks_the_changes_by_claude(report, tmp_path):
+    import zipfile
+    out = str(tmp_path / "t.docx")
+    r = ai.edit(report, "retitle", out, lang="en", client=FakeClient(retitle), track=True)
+    assert r["verify"]["ok"]
+    assert 'w:author="Claude"' in zipfile.ZipFile(out).read("word/document.xml").decode()

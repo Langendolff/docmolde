@@ -102,15 +102,17 @@ def _stream(client, kwargs, progress):
 
 
 def edit(path, request, output, *, lang=None, model=MODEL, effort=None, tries=3,
-         client=None, progress=None):
+         client=None, progress=None, track=False, author=None):
     """Ask Claude to carry out ``request`` on the document at ``path``, and
     write the result to ``output``.
 
     The model gets the docmolde text and returns it edited. If the text does
     not apply, the error goes back to the model, up to ``tries`` times.
-    Returns a dict with ``stats`` and ``verify`` (as ``docmolde.verify``),
-    ``text`` (the applied text), ``original_text``, ``removed`` (numbers of
-    objects and blocks the model deleted), ``attempts`` and ``usage``.
+    With ``track=True`` the edits are written as tracked changes, by
+    ``author`` (default "Claude"). Returns a dict with ``stats`` and
+    ``verify`` (as ``docmolde.verify``), ``text`` (the applied text),
+    ``original_text``, ``removed`` (numbers of objects and blocks the model
+    deleted), ``attempts`` and ``usage``.
     """
     lang = api._lang(lang)
     if os.path.abspath(output) == os.path.abspath(path):
@@ -139,7 +141,7 @@ def edit(path, request, output, *, lang=None, model=MODEL, effort=None, tries=3,
         fd, tmp = tempfile.mkstemp(suffix=".docx", dir=out_dir)
         os.close(fd)
         try:
-            result = api.verify(path, answer, tmp, lang=lang)
+            result = api.verify(path, answer, tmp, lang=lang, track=track, author=author or "Claude")
         except TextError as e:
             os.unlink(tmp)
             last_error = e

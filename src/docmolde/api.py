@@ -31,15 +31,22 @@ def extract(path, lang=None):
     return _docx.extract_text(_docx.Doc(path, _lang(lang)))
 
 
-def apply(original, text, output, lang=None):
+def _track(track, author):
+    if not track:
+        return None
+    return dict(author=author or "docmolde")
+
+
+def apply(original, text, output, lang=None, track=False, author=None):
     """Apply edited text to ``original`` and write the result to ``output``.
 
     Returns counts of what was kept, rebuilt and removed. Raises
     ``docmolde.TextError`` (with ``.line``) when the text cannot be applied;
-    nothing is written then.
+    nothing is written then. With ``track=True`` the edits are written as
+    tracked changes by ``author`` (default "docmolde"), to review in Word.
     """
     _check_format(original)
-    return _docx.apply_text(original, text, output, _lang(lang))
+    return _docx.apply_text(original, text, output, _lang(lang), track=_track(track, author))
 
 
 def _canon_segs(segs):
@@ -82,23 +89,7 @@ def _show(item):
     return f"[{item[1]}]"
 
 
-def verify(original, text, output, lang=None):
-    """Apply ``text`` and check the result.
-
-    Re-reads ``output`` and compares every paragraph (paragraph format, run
-    format, and the bold/italic/sub/superscript of each piece of text), every
-    table (text, formatting and shading of each cell) and every block with
-    what applying the text wrote, and checks that every part of the package
-    other than the main document, headers, footers and notes is unchanged. Returns a dict with ``ok``,
-    ``stats``, ``differences`` and ``changed_parts``.
-    """
-    lang = _lang(lang)
-    _check_format(original)
-    trace = []
-    stats = _docx.apply_text(original, text, output, lang, trace=trace)
-    exp = _written(trace)
-    new_doc = _docx.Doc(output, lang)
-    got = _found(new_doc)
+def _compare(exp, got):
     diffs = []
     for i, (a, b) in enumerate(zip(exp, got)):
         if a != b:
@@ -106,6 +97,56 @@ def verify(original, text, output, lang=None):
             diffs.append((i + 1, _show(a), _show(b) + note))
     if len(exp) != len(got):
         diffs.append((min(len(exp), len(got)) + 1, f"{len(exp)} items", f"{len(got)} items"))
+    return diffs
+
+
+def _verify_tracked(original, text, output, lang, track):
+    """Apply with tracked changes and check that accepting them all gives what
+    a plain apply writes, and that rejecting them all gives the original."""
+    import tempfile
+
+    from .formats import docx_track
+    stats = _docx.apply_text(original, text, output, lang, track=track)
+    with tempfile.TemporaryDirectory() as tmp:
+        plain = os.path.join(tmp, "plain.docx")
+        r = verify(original, text, plain, lang)
+        diffs = [(i, "(plain) " + a, b) for i, a, b in r["differences"]]
+        names = set(_docx.Doc(original, lang).files)
+        for accept, base, label in ((True, plain, "accept all"), (False, original, "reject all")):
+            want = docx_track.resolved_copy(base, os.path.join(tmp, f"want{accept}.docx"), accept, names)
+            got = docx_track.resolved_copy(output, os.path.join(tmp, f"got{accept}.docx"), accept, names)
+            diffs += [(i, f"({label}) " + a, b) for i, a, b in
+                      _compare(_found(_docx.Doc(want, lang)), _found(_docx.Doc(got, lang)))]
+    with zipfile.ZipFile(original) as zo, zipfile.ZipFile(output) as zn:
+        changed = [n for n in zo.namelist()
+                   if n != "word/document.xml" and n not in names
+                   and (n not in zn.namelist() or zo.read(n) != zn.read(n))]
+    return dict(ok=not diffs and not changed, stats=stats, differences=diffs, changed_parts=changed)
+
+
+def verify(original, text, output, lang=None, track=False, author=None):
+    """Apply ``text`` and check the result.
+
+    Re-reads ``output`` and compares every paragraph (paragraph format, run
+    format, and the bold/italic/sub/superscript of each piece of text), every
+    table (text, formatting and shading of each cell) and every block with
+    what applying the text wrote, and checks that every part of the package
+    other than the main document, headers, footers and notes is unchanged.
+    Returns a dict with ``ok``, ``stats``, ``differences`` and
+    ``changed_parts``. With ``track=True`` the edits are written as tracked
+    changes, and verify checks that accepting them all gives what a plain
+    apply writes and that rejecting them all gives the original back.
+    """
+    lang = _lang(lang)
+    _check_format(original)
+    if track:
+        return _verify_tracked(original, text, output, lang, _track(track, author))
+    trace = []
+    stats = _docx.apply_text(original, text, output, lang, trace=trace)
+    exp = _written(trace)
+    new_doc = _docx.Doc(output, lang)
+    got = _found(new_doc)
+    diffs = _compare(exp, got)
     with zipfile.ZipFile(original) as zo, zipfile.ZipFile(output) as zn:
         changed = [n for n in zo.namelist()
                    if n != "word/document.xml" and n not in new_doc.files
